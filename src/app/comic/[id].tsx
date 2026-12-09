@@ -1,0 +1,685 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Image } from 'expo-image';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ChapterRow } from '@/components/comic/chapter-row';
+import { DetailHeader } from '@/components/comic/detail-header';
+import { DetailSkeleton } from '@/components/comic/detail-skeleton';
+import { FontFamilies, Radius } from '@/constants/theme';
+import { useLibrary } from '@/context/library-context';
+import { useTheme } from '@/hooks/use-theme';
+import { fetchMangaById, fetchMangaChapters } from '@/services/mangadex';
+import type { ChapterItem, MangaItem } from '@/types/manga';
+
+const CHAPTER_PAGE_SIZE = 30;
+
+function formatFollows(follows: number | null): string {
+  if (follows === null) return 'Popular';
+  if (follows >= 1_000_000) return `${(follows / 1_000_000).toFixed(1)}M Readers`;
+  if (follows >= 1_000) return `${(follows / 1_000).toFixed(1)}K Readers`;
+  return `${follows} Readers`;
+}
+
+function formatStatusLabel(status: string): string {
+  if (!status) return 'Ongoing';
+  return status.charAt(0).toUpperCase() + status.slice(1);
+}
+
+function getChapterShortLabel(chapter: ChapterItem): string {
+  return chapter.chapter ? `Ch. ${chapter.chapter}` : 'Oneshot';
+}
+
+export default function ComicDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const colors = useTheme();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { isBookmarked, toggleBookmark, readingProgress, markChapterRead } = useLibrary();
+
+  const [manga, setManga] = useState<MangaItem | null>(null);
+  const [chapters, setChapters] = useState<ChapterItem[]>([]);
+  const [totalChapters, setTotalChapters] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [order, setOrder] = useState<'desc' | 'asc'>('desc');
+  const [loading, setLoading] = useState(true);
+  const [loadingChapters, setLoadingChapters] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [synopsisExpanded, setSynopsisExpanded] = useState(false);
+  const [shareNotice, setShareNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+
+    Promise.all([
+      fetchMangaById(id),
+      fetchMangaChapters(id, { order: 'desc', limit: CHAPTER_PAGE_SIZE, offset: 0 }),
+    ])
+      .then(([mangaData, chapterData]) => {
+        if (!active) return;
+        setManga(mangaData);
+        setChapters(chapterData.chapters);
+        setTotalChapters(chapterData.total);
+        setHasMore(chapterData.hasMore);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : 'Failed to load comic details');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  const handleToggleSort = useCallback(async () => {
+    if (!id || loadingChapters) return;
+    const nextOrder = order === 'desc' ? 'asc' : 'desc';
+    setOrder(nextOrder);
+    setLoadingChapters(true);
+    try {
+      const res = await fetchMangaChapters(id, {
+        order: nextOrder,
+        limit: CHAPTER_PAGE_SIZE,
+        offset: 0,
+      });
+      setChapters(res.chapters);
+      setTotalChapters(res.total);
+      setHasMore(res.hasMore);
+    } finally {
+      setLoadingChapters(false);
+    }
+  }, [id, loadingChapters, order]);
+
+  const handleLoadMore = useCallback(async () => {
+    if (!id || loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const res = await fetchMangaChapters(id, {
+        order,
+        limit: CHAPTER_PAGE_SIZE,
+        offset: chapters.length,
+      });
+      setChapters((prev) => [...prev, ...res.chapters]);
+      setTotalChapters(res.total);
+      setHasMore(res.hasMore);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [chapters.length, hasMore, id, loadingMore, order]);
+
+  const openChapter = useCallback(
+    async (chapter: ChapterItem) => {
+      if (!manga) return;
+      const label = getChapterShortLabel(chapter);
+      markChapterRead(manga.id, chapter.id, label);
+
+      if (chapter.externalUrl) {
+        await WebBrowser.openBrowserAsync(chapter.externalUrl);
+        return;
+      }
+
+      router.push({
+        pathname: '/reader/[chapterId]' as never,
+        params: {
+          chapterId: chapter.id,
+          comicId: manga.id,
+          comicTitle: manga.title,
+          chapterLabel: label,
+        },
+      } as never);
+    },
+    [manga, markChapterRead, router]
+  );
+
+  const handleShare = useCallback(async () => {
+    if (!manga) return;
+    const shareUrl = `https://mangadex.org/title/${manga.id}`;
+    try {
+      if (Platform.OS === 'web') {
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          await navigator.share({ title: manga.title, url: shareUrl });
+        } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(shareUrl);
+          setShareNotice('Đã sao chép liên kết truyện');
+          setTimeout(() => setShareNotice(null), 2000);
+        }
+        return;
+      }
+      await Share.share({
+        message: `${manga.title} — ${shareUrl}`,
+        title: manga.title,
+      });
+    } catch {
+      // Ignore user cancellation or unsupported browser share errors
+    }
+  }, [manga]);
+
+  const progress = manga ? readingProgress[manga.id] : undefined;
+  const bookmarked = manga ? isBookmarked(manga.id) : false;
+
+  const primaryChapter =
+    (progress?.lastReadChapterId
+      ? chapters.find((c) => c.id === progress.lastReadChapterId)
+      : undefined) ?? chapters[0];
+
+  const primaryLabel = progress?.lastReadChapterLabel
+    ? `Continue Reading — ${progress.lastReadChapterLabel}`
+    : primaryChapter
+      ? `Start Reading — ${getChapterShortLabel(primaryChapter)}`
+      : 'No Chapters Available';
+
+  const earliestChapter =
+    order === 'asc' ? chapters[0] : chapters[chapters.length - 1];
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <DetailHeader
+        isBookmarked={bookmarked}
+        onPressBack={() => router.back()}
+        onPressShare={handleShare}
+        onPressBookmark={() => {
+          if (manga) toggleBookmark(manga);
+        }}
+      />
+
+      {shareNotice ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.toast,
+            {
+              top: Math.max(insets.top, 10) + 64,
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+            },
+          ]}>
+          <Text style={[styles.toastText, { color: colors.text }]}>{shareNotice}</Text>
+        </View>
+      ) : null}
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingTop: Math.max(insets.top, 12) + 74,
+            paddingBottom: insets.bottom + 36,
+          },
+        ]}>
+        {loading ? (
+          <DetailSkeleton />
+        ) : error || !manga ? (
+          <View style={[styles.errorCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.errorTitle, { color: colors.text }]}>Không tải được truyện</Text>
+            <Text style={[styles.errorText, { color: colors.textSecondary }]}>
+              {error ?? 'Comic not found'}
+            </Text>
+          </View>
+        ) : (
+          <>
+            {/* Hero Metadata Header */}
+            <View style={styles.heroRow}>
+              <View style={[styles.coverWrap, { backgroundColor: colors.surfaceContainer }]}>
+                <Image
+                  source={{ uri: manga.coverUrl }}
+                  style={styles.cover}
+                  contentFit="cover"
+                  transition={200}
+                />
+              </View>
+
+              <View style={styles.heroMeta}>
+                <View style={[styles.statusPill, { backgroundColor: colors.primaryFixed }]}>
+                  <Text style={[styles.statusText, { color: colors.onPrimaryFixed }]}>
+                    {formatStatusLabel(manga.status)}
+                  </Text>
+                </View>
+
+                <Text numberOfLines={3} style={[styles.title, { color: colors.text }]}>
+                  {manga.title}
+                </Text>
+
+                {manga.altTitle ? (
+                  <Text numberOfLines={1} style={[styles.altTitle, { color: colors.textSecondary }]}>
+                    {manga.altTitle}
+                  </Text>
+                ) : null}
+
+                <Text numberOfLines={1} style={[styles.authorLine, { color: colors.textMuted }]}>
+                  By <Text style={[styles.authorName, { color: colors.text }]}>{manga.author}</Text>
+                </Text>
+
+                <View style={[styles.statsBar, { borderTopColor: colors.border }]}>
+                  <View style={styles.statItem}>
+                    <MaterialIcons name="star" size={16} color="#EB9443" />
+                    <Text style={[styles.statBold, { color: colors.text }]}>
+                      {manga.rating !== null ? manga.rating.toFixed(1) : '—'}
+                    </Text>
+                  </View>
+                  <Text style={[styles.dotSep, { color: colors.textMuted }]}>•</Text>
+                  <View style={styles.statItem}>
+                    <MaterialIcons name="visibility" size={15} color={colors.textSecondary} />
+                    <Text style={[styles.statSub, { color: colors.textSecondary }]}>
+                      {formatFollows(manga.follows)}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+
+            {/* Genres & Synopsis */}
+            <View style={styles.sectionGap}>
+              <View style={styles.genresRow}>
+                {manga.genres.slice(0, 6).map((genre) => (
+                  <View key={genre} style={[styles.genrePill, { backgroundColor: colors.surfaceLow }]}>
+                    <Text style={[styles.genreText, { color: colors.textSecondary }]}>{genre}</Text>
+                  </View>
+                ))}
+              </View>
+
+              <View style={[styles.synopsisCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text
+                  numberOfLines={synopsisExpanded ? undefined : 3}
+                  style={[styles.synopsisText, { color: colors.textSecondary }]}>
+                  {manga.description || 'No synopsis available for this series.'}
+                </Text>
+                {manga.description.length > 120 ? (
+                  <Pressable
+                    onPress={() => setSynopsisExpanded((prev) => !prev)}
+                    hitSlop={8}
+                    style={styles.readMoreBtn}>
+                    <Text style={[styles.readMoreText, { color: colors.primary }]}>
+                      {synopsisExpanded ? 'Show less' : 'Read more'}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
+
+            {/* Reading Actions */}
+            <View style={styles.actionsGap}>
+              <Pressable
+                disabled={!primaryChapter}
+                onPress={() => {
+                  if (primaryChapter) openChapter(primaryChapter);
+                }}
+                style={({ pressed }) => [
+                  styles.primaryCta,
+                  {
+                    backgroundColor: primaryChapter
+                      ? colors.primaryContainer
+                      : colors.surfaceContainer,
+                  },
+                  pressed && styles.pressed,
+                ]}>
+                <MaterialIcons
+                  name="play-arrow"
+                  size={20}
+                  color={primaryChapter ? colors.onPrimaryContainer : colors.textMuted}
+                />
+                <Text
+                  style={[
+                    styles.primaryCtaText,
+                    { color: primaryChapter ? colors.onPrimaryContainer : colors.textMuted },
+                  ]}>
+                  {primaryLabel}
+                </Text>
+              </Pressable>
+
+              {earliestChapter && earliestChapter.id !== primaryChapter?.id ? (
+                <Pressable
+                  onPress={() => openChapter(earliestChapter)}
+                  style={({ pressed }) => [
+                    styles.secondaryCta,
+                    { backgroundColor: colors.surfaceLow },
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text style={[styles.secondaryCtaText, { color: colors.text }]}>
+                    Start {getChapterShortLabel(earliestChapter)}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+
+            {/* Chapter List Section */}
+            <View style={styles.chaptersSection}>
+              <View style={styles.chaptersHeader}>
+                <Text style={[styles.chaptersTitle, { color: colors.text }]}>
+                  Chapters ({totalChapters})
+                </Text>
+
+                <Pressable
+                  onPress={handleToggleSort}
+                  style={({ pressed }) => [
+                    styles.sortBtn,
+                    { backgroundColor: colors.surfaceLow },
+                    pressed && styles.pressed,
+                  ]}>
+                  <MaterialIcons name="swap-vert" size={16} color={colors.textSecondary} />
+                  <Text style={[styles.sortText, { color: colors.textSecondary }]}>
+                    {order === 'desc' ? 'Newest' : 'Oldest'}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {loadingChapters ? (
+                <View style={styles.loadingChapters}>
+                  <ActivityIndicator size="small" color={colors.primaryContainer} />
+                </View>
+              ) : chapters.length === 0 ? (
+                <View
+                  style={[
+                    styles.emptyChapters,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}>
+                  <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                    Chưa có chương khả dụng trên MangaDex.
+                  </Text>
+                </View>
+              ) : (
+                <View style={styles.chapterList}>
+                  {chapters.map((chapter) => {
+                    const isLastRead = progress?.lastReadChapterId === chapter.id;
+                    const isRead = Boolean(progress?.readChapterIds.includes(chapter.id));
+                    return (
+                      <ChapterRow
+                        key={chapter.id}
+                        chapter={chapter}
+                        isLastRead={isLastRead}
+                        isRead={isRead}
+                        onPress={() => openChapter(chapter)}
+                      />
+                    );
+                  })}
+
+                  {hasMore ? (
+                    <Pressable
+                      onPress={handleLoadMore}
+                      disabled={loadingMore}
+                      style={({ pressed }) => [
+                        styles.loadMoreBtn,
+                        { backgroundColor: colors.surfaceLow, borderColor: colors.border },
+                        pressed && styles.pressed,
+                      ]}>
+                      {loadingMore ? (
+                        <ActivityIndicator size="small" color={colors.primaryContainer} />
+                      ) : (
+                        <Text style={[styles.loadMoreText, { color: colors.primary }]}>
+                          Load More Chapters
+                        </Text>
+                      )}
+                    </Pressable>
+                  ) : null}
+                </View>
+              )}
+            </View>
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 16,
+    gap: 22,
+  },
+  heroRow: {
+    flexDirection: 'row',
+    gap: 16,
+    alignItems: 'flex-start',
+  },
+  coverWrap: {
+    width: 132,
+    aspectRatio: 2 / 3,
+    borderRadius: Radius.md,
+    overflow: 'hidden',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.12,
+        shadowRadius: 10,
+      },
+      android: {
+        elevation: 4,
+      },
+      default: {},
+    }),
+  },
+  cover: {
+    width: '100%',
+    height: '100%',
+  },
+  heroMeta: {
+    flex: 1,
+    minWidth: 0,
+    paddingTop: 2,
+  },
+  statusPill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+    marginBottom: 8,
+  },
+  statusText: {
+    fontFamily: FontFamilies.semibold,
+    fontSize: 11,
+  },
+  title: {
+    fontFamily: FontFamilies.extrabold,
+    fontSize: 22,
+    lineHeight: 28,
+    letterSpacing: -0.3,
+  },
+  altTitle: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 13,
+    marginTop: 2,
+  },
+  authorLine: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 12,
+    marginTop: 6,
+  },
+  authorName: {
+    fontFamily: FontFamilies.semibold,
+  },
+  statsBar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  statItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  statBold: {
+    fontFamily: FontFamilies.bold,
+    fontSize: 13,
+  },
+  dotSep: {
+    fontSize: 12,
+  },
+  statSub: {
+    fontFamily: FontFamilies.semibold,
+    fontSize: 12,
+  },
+  sectionGap: {
+    gap: 12,
+  },
+  genresRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  genrePill: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: Radius.full,
+  },
+  genreText: {
+    fontFamily: FontFamilies.semibold,
+    fontSize: 12,
+  },
+  synopsisCard: {
+    borderRadius: Radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 16,
+  },
+  synopsisText: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 13,
+    lineHeight: 20,
+  },
+  readMoreBtn: {
+    marginTop: 8,
+    alignSelf: 'flex-start',
+  },
+  readMoreText: {
+    fontFamily: FontFamilies.bold,
+    fontSize: 12,
+  },
+  actionsGap: {
+    gap: 10,
+  },
+  primaryCta: {
+    minHeight: 48,
+    borderRadius: Radius.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 18,
+  },
+  primaryCtaText: {
+    fontFamily: FontFamilies.bold,
+    fontSize: 14,
+  },
+  secondaryCta: {
+    minHeight: 44,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+  },
+  secondaryCtaText: {
+    fontFamily: FontFamilies.semibold,
+    fontSize: 14,
+  },
+  chaptersSection: {
+    gap: 12,
+  },
+  chaptersHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  chaptersTitle: {
+    fontFamily: FontFamilies.bold,
+    fontSize: 18,
+  },
+  sortBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: Radius.sm,
+  },
+  sortText: {
+    fontFamily: FontFamilies.semibold,
+    fontSize: 12,
+  },
+  loadingChapters: {
+    paddingVertical: 24,
+    alignItems: 'center',
+  },
+  emptyChapters: {
+    borderRadius: Radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 20,
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 13,
+  },
+  chapterList: {
+    gap: 8,
+  },
+  loadMoreBtn: {
+    minHeight: 44,
+    borderRadius: Radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  loadMoreText: {
+    fontFamily: FontFamilies.semibold,
+    fontSize: 13,
+  },
+  errorCard: {
+    borderRadius: Radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 20,
+    alignItems: 'center',
+    gap: 8,
+  },
+  errorTitle: {
+    fontFamily: FontFamilies.bold,
+    fontSize: 16,
+  },
+  errorText: {
+    fontFamily: FontFamilies.regular,
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  pressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.99 }],
+  },
+  toast: {
+    position: 'absolute',
+    alignSelf: 'center',
+    zIndex: 30,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: Radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  toastText: {
+    fontFamily: FontFamilies.semibold,
+    fontSize: 12,
+  },
+});
