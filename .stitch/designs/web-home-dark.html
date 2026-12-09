@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>MangaApp â€” Home</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#22B8CF",
+            "background-light": "#f6f8f8",
+            "background-dark": "#121e20",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Public Sans', sans-serif;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-background-dark text-slate-100 min-h-screen flex flex-col antialiased selection:bg-primary/30 selection:text-primary">
+<!-- 1. Sticky Top Navigation Bar -->
+<header class="sticky top-0 z-50 w-full bg-background-dark/90 backdrop-blur-md shadow-md shadow-black/30">
+<div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
+<!-- Brand Logo -->
+<div class="flex items-center gap-8">
+<a class="flex items-center gap-2.5 text-xl font-extrabold tracking-tight font-display text-primary active:scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">auto_stories</span>
+<span>MangaApp</span>
+</a>
+<!-- Desktop Navigation Links -->
+<nav class="hidden md:flex items-center gap-7 text-sm">
+<a class="text-primary font-semibold border-b-2 border-primary pb-1 hover:text-primary transition-colors duration-200 active:scale-95" href="#">Home</a>
+<a class="text-slate-400 font-medium hover:text-primary transition-colors duration-200 active:scale-95" href="#">Explore</a>
+<a class="text-slate-400 font-medium hover:text-primary transition-colors duration-200 active:scale-95" href="#">Genres</a>
+<a class="text-slate-400 font-medium hover:text-primary transition-colors duration-200 active:scale-95" href="#">Library</a>
+</nav>
+</div>
+<!-- Right: Search Bar & User Avatar -->
+<div class="flex items-center gap-4">
+<div class="relative hidden sm:block w-64 lg:w-80">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">search</span>
+<input class="w-full bg-slate-900/90 text-sm text-slate-100 placeholder-slate-400 pl-10 pr-4 py-2 rounded-lg border border-slate-700/70 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors" placeholder="Search manga, manhwa, authors..." type="text"/>
+</div>
+<button aria-label="Notifications" class="p-2 rounded-lg text-slate-400 hover:text-primary hover:bg-slate-800/70 transition-colors active:scale-95">
+<span class="material-symbols-outlined text-xl">notifications</span>
+</button>
+<a class="block shrink-0 rounded-full ring-2 ring-slate-700 hover:ring-primary transition-all active:scale-95" href="#">
+<img alt="User profile avatar" class="w-9 h-9 rounded-full object-cover" data-alt="A stylized dark-mode anime-inspired user avatar portrait of a young reader wearing sleek headphones, illuminated by soft cyan rim lighting against a deep navy background. The mood is calm and modern, matching a dark slate and muted cyan UI palette." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCpLEuUaXM2V2g1RZ7NKLkMYGfi7wTZBUJ2gL-s5up1s22hQabQ75hsOe9fuyxQuzYB5AoM41dKG-aVctXgcv2D93hYiNChLXn4I6sLlmDPL91uWNFT7DZjVxy3hn-bXHxvgm1WHq3-ngC2tlFO6itedM6lwBNif3_DbIZMk8dfzvtTTKg4uP0yy1tmha5mLavoyCYX3IhaeB-A3W-T61sETQe-IOftVE7TkD-DzHLOU3FJPOTsHvLid7eseBIWXA"/>
+</a>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 max-w-7xl w-full mx-auto px-6 py-8 space-y-12">
+<!-- 2. Featured Comic Spotlight -->
+<section aria-label="Featured Comic Spotlight" class="relative overflow-hidden rounded-xl bg-slate-900/80 border border-slate-800 shadow-xl shadow-black/30">
+<div class="absolute inset-0 bg-gradient-to-r from-background-dark via-slate-900/95 to-primary/10 pointer-events-none"></div>
+<div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 lg:p-8 items-center">
+<!-- Cover Image -->
+<div class="lg:col-span-3 flex justify-center lg:justify-start">
+<div class="relative w-44 sm:w-52 aspect-[3/4] rounded-xl overflow-hidden shadow-2xl shadow-black/60 ring-1 ring-slate-700/60 group">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="A dramatic dark-fantasy manhwa cover illustration featuring a lone swordsman standing on a rain-slicked obsidian cliff under a glowing cyan eclipse. Deep navy shadows, crisp ink linework, and luminous cyan energy wisps around his blade create an atmospheric, high-contrast dark mode aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD6OzEl6la4N0fIYa3158sYDNZvyL3g6l9TU-oWYjqq0MQ_BQnOTEVnJIWEhXdKt20AMThcBCNnPHGEJPnt6-mbLQaRaFDZYV7H4spjcEg6W4X5-83VydPitH0vCiBxR95J8K2XTjsUHzU6G879iA0pUkbsTZMB_dW-aVEBX5zm92EmSxpYhFZIn5HaCPeovc-esiKIUHW-sFb_-AmbY5tgCfVoaqSLNzYl0rQgn1jg14qSbLZhMe8zrbfYVJxGuw"/>
+<span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 text-xs font-semibold bg-primary text-slate-950 rounded-full shadow">Featured</span>
+</div>
+</div>
+<!-- Editorial Details -->
+<div class="lg:col-span-9 space-y-4">
+<div class="flex flex-wrap items-center gap-2">
+<span class="px-3 py-1 text-xs font-medium rounded-full bg-slate-800 text-primary border border-slate-700">Action</span>
+<span class="px-3 py-1 text-xs font-medium rounded-full bg-slate-800 text-slate-300 border border-slate-700">Dark Fantasy</span>
+<span class="px-3 py-1 text-xs font-medium rounded-full bg-slate-800 text-slate-300 border border-slate-700">Seinen</span>
+<span class="ml-auto flex items-center gap-1 text-xs font-semibold text-primary">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+              4.9 (18.4k)
+            </span>
+</div>
+<h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-100 font-display">
+            Eclipse of the Abyssal Blade
+          </h1>
+<p class="text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
+            When the seventh moon fractures above the sunken citadel, exiled vanguard Kaelen must forge a pact with an ancient echo to sever the cycle of eternal night.
+          </p>
+<div class="flex flex-wrap items-center gap-4 pt-2">
+<a class="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-primary text-slate-950 font-semibold text-sm hover:opacity-90 transition-all active:scale-95 shadow-lg shadow-primary/20" href="#">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+              Read Now
+            </a>
+<button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-slate-800/90 text-slate-200 font-medium text-sm border border-slate-700 hover:border-primary/60 hover:text-primary transition-all active:scale-95">
+<span class="material-symbols-outlined text-lg">bookmark_add</span>
+              Add to Library
+            </button>
+<span class="text-xs text-slate-400">Updated 2 hours ago â€¢ Ch. 118</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Continue Reading Row -->
+<section aria-label="Continue Reading" class="space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="text-xl font-bold tracking-tight text-slate-100 font-display flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">history</span>
+          Continue Reading
+        </h2>
+<a class="text-xs font-semibold text-primary hover:underline flex items-center gap-1" href="#">
+          View History
+          <span class="material-symbols-outlined text-sm">chevron_right</span>
+</a>
+</div>
+<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
+<!-- Card 1 -->
+<a class="group bg-slate-900/70 border border-slate-800/90 rounded-xl p-3 hover:border-primary/50 transition-all" href="#">
+<div class="relative aspect-[3/4] rounded-lg overflow-hidden mb-3">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A vertical cyberpunk manga cover showing a masked courier perched on a neon-lit rain-drenched rooftop overlooking a deep navy megacity. Muted cyan holographic signs reflect off dark wet surfaces, creating a sleek, atmospheric dark-mode aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBN3psifXKFnxGfL0rHEE2HOC2pP33CDOkGcZr6g9OW-P9liG36PH3HCUMODgC-AuC0VsmtAicK2KXP_OPO9H92E2uJbOEAkOfFlQjI0A2Np-Lj4fVI1kEgfwez2Cygk7-zfxOdDqUUie_oHv4DRgEXcX1PuAWekkk7G0o5tCp72XWj5WAeViAH6bWEstUtmDK86T2BmNpOeLe2vRo7f7iwpYNgoNEwqTXSnVydnhczRNjo6D4vy-Z23VEMr7V6WQ"/>
+<span class="absolute bottom-2 right-2 px-2 py-0.5 text-[11px] font-semibold bg-background-dark/90 text-slate-100 rounded border border-slate-700">Ch. 42</span>
+</div>
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Neon Requiem</h3>
+<p class="text-xs text-slate-400 mt-0.5">68% completed</p>
+<div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2">
+<div class="h-full bg-primary rounded-full" style="width: 68%;"></div>
+</div>
+</a>
+<!-- Card 2 -->
+<a class="group bg-slate-900/70 border border-slate-800/90 rounded-xl p-3 hover:border-primary/50 transition-all" href="#">
+<div class="relative aspect-[3/4] rounded-lg overflow-hidden mb-3">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A vertical fantasy manhwa cover depicting an alchemist's shadowy workshop filled with glowing cyan potion vials and ancient brass astrolabes. Deep slate shadows and soft cyan luminescence create a mysterious, nocturnal reading mood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB7FROfitOdbRPItxz-QW--IVyrWZYAusYQJiXTq9J1cfyofaXisjYHhr6f0fE9RvvMVo8DaqSMvmp2kiKaJdlMMNvQ7VF9GBIrpq6iHEA_fWoN1Ro_-GrHtkVtNDPxAro5-ZwoiDaOpsxKL-nIa3L5deTAW3gEHo47SdHdExtez9H-iD_L7xAr7AjGIerPY_n4RO4ktOOcSKY_Dh1dlLZa2CM0C5YE3JbMWRU4LKqxAdnY7vape03DYxU3wBM5cA"/>
+<span class="absolute bottom-2 right-2 px-2 py-0.5 text-[11px] font-semibold bg-background-dark/90 text-slate-100 rounded border border-slate-700">Ch. 19</span>
+</div>
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">The Azure Alchemist</h3>
+<p class="text-xs text-slate-400 mt-0.5">45% completed</p>
+<div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2">
+<div class="h-full bg-primary rounded-full" style="width: 45%;"></div>
+</div>
+</a>
+<!-- Card 3 -->
+<a class="group bg-slate-900/70 border border-slate-800/90 rounded-xl p-3 hover:border-primary/50 transition-all" href="#">
+<div class="relative aspect-[3/4] rounded-lg overflow-hidden mb-3">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A vertical martial arts manhwa cover illustrating a young disciple meditating beneath a frost-covered pine tree under a starry navy sky. Crisp moonlight and subtle cyan qi aura surround the figure in a serene dark-mode composition." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCePFz-d8Y45pPh5e6KJNpeK1I7vCkRIdold9RQuuLq1Vw8doH17eaMdd3ckJhl-qGT4R1VC9VMItJgIlCVIwgB4HR0IrCenV_cxPQgrgNpx-Pb-kasEMktgfQkX7BaZE4d5t7wsKFf9_HBdWCHDlUlbv1OFhm2trUp55zh11pXxiQPuc-jGLDbUnis-ERMCG7jiih0oKm4wAvrBOzDT_Kyz6kPiSI8YJ3aRrkun7__TI6g9ko0kOS-YXOLgdUhQg"/>
+<span class="absolute bottom-2 right-2 px-2 py-0.5 text-[11px] font-semibold bg-background-dark/90 text-slate-100 rounded border border-slate-700">Ch. 87</span>
+</div>
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Frost Peak Chronicles</h3>
+<p class="text-xs text-slate-400 mt-0.5">90% completed</p>
+<div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2">
+<div class="h-full bg-primary rounded-full" style="width: 90%;"></div>
+</div>
+</a>
+<!-- Card 4 -->
+<a class="group bg-slate-900/70 border border-slate-800/90 rounded-xl p-3 hover:border-primary/50 transition-all" href="#">
+<div class="relative aspect-[3/4] rounded-lg overflow-hidden mb-3">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A vertical sci-fi manga cover featuring an astronaut drifting near a fractured orbital station with Earth's dark curvature below. Cool cyan console reflections on the visor contrast against deep space navy." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDEoeO_0fpetOIDE6nn1-hwWNljMluiaVQwLn87-Adg9skmTUeq_btQ5G6vq7O1EsHmtAjVxxCGc9HN5Hybg3bDVvv6jR1-Ebxk2B-vxrGu0SvliwbxgtqWyMAj010GKBErRk-x8u8ld2iERKxb3bDnpWN5buyL7AkZ2eAOHxM8-LfEC_2me8oy87EUKKnSS5V9i3YOFMelS0kjW70PWClschPi44jfL6lOtCfZmYHQKj8Y_arCiBX48vNQkYNcJQ"/>
+<span class="absolute bottom-2 right-2 px-2 py-0.5 text-[11px] font-semibold bg-background-dark/90 text-slate-100 rounded border border-slate-700">Ch. 12</span>
+</div>
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Orbit Zero</h3>
+<p class="text-xs text-slate-400 mt-0.5">25% completed</p>
+<div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2">
+<div class="h-full bg-primary rounded-full" style="width: 25%;"></div>
+</div>
+</a>
+<!-- Card 5 -->
+<a class="group bg-slate-900/70 border border-slate-800/90 rounded-xl p-3 hover:border-primary/50 transition-all hidden lg:block" href="#">
+<div class="relative aspect-[3/4] rounded-lg overflow-hidden mb-3">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A vertical mystery manga cover showing a detective holding a glowing cyan lantern inside a misty Victorian-inspired train station at midnight. Deep slate tones and dramatic shadows evoke suspense." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA5WEZR_aU8qY0wrg9JcbYnosVhdjqrJle0QUoqhKS8d4rvvgBAbvfJFK6eyj9UVy1PDq0EsBHP1eGPyBL3GRrzGH6zFF6nlCJkDG0QJ4mqeu3ua6RPBeHoYSSJNuC0N0HdTflsVgW2P5FUyndzzC37M91hm3cskMsfEsrjfb3iBz1q68InQetTDYZRAKdke0fS6bdLnKU8m2AgSGT5lH-CfuS-4o2RPGZz_k5o4hpaqAv9oCqgrIPsZ8drYm9XRA"/>
+<span class="absolute bottom-2 right-2 px-2 py-0.5 text-[11px] font-semibold bg-background-dark/90 text-slate-100 rounded border border-slate-700">Ch. 54</span>
+</div>
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Midnight Terminus</h3>
+<p class="text-xs text-slate-400 mt-0.5">78% completed</p>
+<div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2">
+<div class="h-full bg-primary rounded-full" style="width: 78%;"></div>
+</div>
+</a>
+</div>
+</section>
+<!-- 4. Trending Comics 5-Column Grid -->
+<section aria-label="Trending Comics" class="space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="text-xl font-bold tracking-tight text-slate-100 font-display flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">trending_up</span>
+          Trending Comics
+        </h2>
+<a class="text-xs font-semibold text-primary hover:underline flex items-center gap-1" href="#">
+          See All
+          <span class="material-symbols-outlined text-sm">chevron_right</span>
+</a>
+</div>
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
+<!-- Trending 1 -->
+<a class="group flex flex-col bg-slate-900/60 border border-slate-800/80 rounded-xl overflow-hidden hover:border-primary/50 transition-all" href="#">
+<div class="relative aspect-[3/4] overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A dynamic action manhwa cover of a dual-dagger assassin leaping through shattered glass in a dark-navy cathedral. Bright cyan motion trails and sharp ink shading highlight the intense combat mood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCdrzW4BrVCzS0R9mipvxD6ZLCu1U9AtuMB5zLLfdCZz4DezijaCZ6ngN6VGHMarZipQ56YHlB6ybYHAClNwyC7D-4zuayTveGhgb2rLzEIWXLw4r3ICTWDuu9yRXolZSGegNJA7K60BubMuMFJlho2F0h5SyB3GR1mxcDem0ipP_I4o51tqvaI9bqZRjTpWsEMf6MP9aSK3KWqHSuVCF0fKexzq9Me_atspRE9BxM1iqeJYPxDMF7tUFP3tfuwJw"/>
+<span class="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-bold bg-background-dark/90 text-primary rounded-full border border-slate-700">
+<span class="material-symbols-outlined text-xs" style="font-variation-settings: 'FILL' 1;">star</span>
+              4.9
+            </span>
+</div>
+<div class="p-3.5 space-y-1.5">
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Shadow Sovereign</h3>
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-2 py-0.5 text-[11px] rounded bg-slate-800 text-slate-300">Action</span>
+<span class="px-2 py-0.5 text-[11px] rounded bg-slate-800 text-slate-300">Fantasy</span>
+</div>
+</div>
+</a>
+<!-- Trending 2 -->
+<a class="group flex flex-col bg-slate-900/60 border border-slate-800/80 rounded-xl overflow-hidden hover:border-primary/50 transition-all" href="#">
+<div class="relative aspect-[3/4] overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A refined romance-drama manga cover showing two students standing under a rainy bus shelter at dusk, illuminated by a soft cyan convenience store sign against deep navy twilight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAZI9pvsy2vk5oNlfLcxzKsUCwzLv0MRedm8Bv-_Ua3FaqxQnCoPR8mkJKidJM1mosgAr9rv1ZZKvxWkoicL36HQ09cDoE4TqntY_SBgY_ngj_Lm8ZD1hezvUSXR5tOYdllb1mzkmuoSLMe8BRB7fAXAQTtoi-pf5tUeRd4wsm9CIxPbw125ZNvv0dgg_0jW1L_h6Y8cKpDKQLAdSW5DD-yC0q5k6UIxSAd9GJHe5mKNcCFYFJKsPwklhJJlFAZBw"/>
+<span class="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-bold bg-background-dark/90 text-primary rounded-full border border-slate-700">
+<span class="material-symbols-outlined text-xs" style="font-variation-settings: 'FILL' 1;">star</span>
+              4.8
+            </span>
+</div>
+<div class="p-3.5 space-y-1.5">
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">After the Rain</h3>
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-2 py-0.5 text-[11px] rounded bg-slate-800 text-slate-300">Romance</span>
+<span class="px-2 py-0.5 text-[11px] rounded bg-slate-800 text-slate-300">Slice of Life</span>
+</div>
+</div>
+</a>
+<!-- Trending 3 -->
+<a class="group flex flex-col bg-slate-900/60 border border-slate-800/80 rounded-xl overflow-hidden hover:border-primary/50 transition-all" href="#">
+<div class="relative aspect-[3/4] overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A mecha sci-fi manga cover featuring a towering dark-slate robotic frame with glowing cyan optical sensors standing in a ruined harbor at night." src="https://lh3.googleusercontent.com/aida-public/AB6AXuACVOa43FOPHI5ErfEzQ8emUqnCIQ33Ns3Puole5cL4twgvdSxtPLlaFGyeADjdi0-69mxYzZqFiCDFIlg8XjCS6SOxN8JjxdTVWPgLb6ZxpXkNuFWOKDhqsRVVBH2Bi3llZmHYvapJGbbDZnAi9tECAB_7z6r5mOmEm7P3hRP7do_4DIlEtSDzUiVTmNsweyordxMey2zLHsMnkTJBgiQbwKY27h93_pbBfkfeykvlVXjqxNtJ7IYTj07iBWz2Sw"/>
+<span class="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-bold bg-background-dark/90 text-primary rounded-full border border-slate-700">
+<span class="material-symbols-outlined text-xs" style="font-variation-settings: 'FILL' 1;">star</span>
+              4.7
+            </span>
+</div>
+<div class="p-3.5 space-y-1.5">
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Iron Horizon</h3>
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-2 py-0.5 text-[11px] rounded bg-slate-800 text-slate-300">Mecha</span>
+<span class="px-2 py-0.5 text-[11px] rounded bg-slate-800 text-slate-300">Sci-Fi</span>
+</div>
+</div>
+</a>
+<!-- Trending 4 -->
+<a class="group flex flex-col bg-slate-900/60 border border-slate-800/80 rounded-xl overflow-hidden hover:border-primary/50 transition-all" href="#">
+<div class="relative aspect-[3/4] overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A supernatural thriller manhwa cover depicting a silver-haired exorcist holding a glowing cyan talisman in a shadowy bamboo forest under a crescent moon." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDLVZH_k73qBD-a2gss_gp3akSXgYt_2VdP9787xt54NbQPeBB79R6PyG1xyMOXbh84jWyDVuyA7QfDOYzdPL2Su6biDz7Ci0I34-2wvp1P8L9BFRD0ZjihJbsFc-xvwFM07_t9jIWcLWVZI-P5S3XJXbujFV9lGQbTbKSlGnSxiFLaQFqIzPrBvTV7wN3P0BBcU__nOaNJ6u-mjwwXWbkm0R6hz50Z9WIoKSBZkwZDKPx_4oD5EZSOAdKtN9kGKg"/>
+<span class="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-bold bg-background-dark/90 text-primary rounded-full border border-slate-700">
+<span class="material-symbols-outlined text-xs" style="font-variation-settings: 'FILL' 1;">star</span>
+              4.8
+            </span>
+</div>
+<div class="p-3.5 space-y-1.5">
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Spirit Wardens</h3>
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-2 py-0.5 text-[11px] rounded bg-slate-800 text-slate-300">Supernatural</span>
+<span class="px-2 py-0.5 text-[11px] rounded bg-slate-800 text-slate-300">Thriller</span>
+</div>
+</div>
+</a>
+<!-- Trending 5 -->
+<a class="group flex flex-col bg-slate-900/60 border border-slate-800/80 rounded-xl overflow-hidden hover:border-primary/50 transition-all" href="#">
+<div class="relative aspect-[3/4] overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="An adventure fantasy manga cover showing a young cartographer unrolling a luminous cyan star-map aboard a wooden airship sailing through dark-navy storm clouds." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBLwt53j0zMLkDTmXo6wOmcA-Wfe6BdF3VLxj-7Q0fmCBrszAQcGxV5atMZqLGD1PDh6efu4Kq1UY5YE_EJ882Fe9tljTFNDjY9LNCb_oLj1TfGXjdbBO3vnOpV1qMx93ZJ0PI4potg44HebACkoBFCpfqzcnDkTsYcxSZ2aB5ri8nPt8SMC4jh7iqv8GwgcHChZW0YtiYOupyumT9EB5Zr1ggvpuOZaIDYtltdJxdDsZFPsRofjHRJjYbJF_rzbQ"/>
+<span class="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-bold bg-background-dark/90 text-primary rounded-full border border-slate-700">
+<span class="material-symbols-outlined text-xs" style="font-variation-settings: 'FILL' 1;">star</span>
+              4.6
+            </span>
+</div>
+<div class="p-3.5 space-y-1.5">
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Skyward Atlas</h3>
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="px-2 py-0.5 text-[11px] rounded bg-slate-800 text-slate-300">Adventure</span>
+<span class="px-2 py-0.5 text-[11px] rounded bg-slate-800 text-slate-300">Fantasy</span>
+</div>
+</div>
+</a>
+</div>
+</section>
+<!-- 5. Recently Updated & Popular Genres Chips -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+<!-- Recently Updated -->
+<section aria-label="Recently Updated" class="lg:col-span-8 space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="text-xl font-bold tracking-tight text-slate-100 font-display flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">schedule</span>
+            Recently Updated
+          </h2>
+<a class="text-xs font-semibold text-primary hover:underline" href="#">All Updates</a>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<a class="flex items-center gap-4 p-3 rounded-xl bg-slate-900/60 border border-slate-800/80 hover:border-primary/50 transition-all group" href="#">
+<img class="w-16 h-20 rounded-lg object-cover shrink-0" data-alt="A crisp dark-mode manga thumbnail of a swordsman sheathing a katana in a misty bamboo grove, lit by cool cyan moonlight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCqFVFBztPCzCMFof_NRqgtEaiiDOpv6L5oYhdBuU238u4x7GOVrNfYKt97ZgsPknqHymv4gN5la-Bo1eNlqdQIr1WWvdDcszmVOFl5FsaLK3BZrIX5bzUxL8NazArNi5-jj2nzAhrv7Z7moQ12OHcxl4iAnZjlm3JPXkYzsXCv0WD2tDkfl4pGifDNK4lqdgKitYz6dYU2aBtkKT8j6ac4Ifw_IQubzCfqU7r4zi4b4GVZGa44NfVsDQXcLRDD2Q"/>
+<div class="min-w-0 flex-1">
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Blade of the North</h3>
+<p class="text-xs text-primary font-medium mt-0.5">Chapter 142</p>
+<p class="text-xs text-slate-400 mt-1">18 mins ago</p>
+</div>
+</a>
+<a class="flex items-center gap-4 p-3 rounded-xl bg-slate-900/60 border border-slate-800/80 hover:border-primary/50 transition-all group" href="#">
+<img class="w-16 h-20 rounded-lg object-cover shrink-0" data-alt="A dark-mode manhwa thumbnail showing a mage casting a geometric cyan rune circle inside an ancient subterranean library." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCna1YCyMhBZyjznKHMVaSEF_YJSLqQMpHpPxY48KNLIhRJAWda0pbZd5x5_tKNPh3lu9V5XGDFzM4gb7d5_XtfVePiyyQZGROcmtlBkaE-caHZ6fTzw2KIOaG1AQ9Nh3QB0iGMTiR_5VEsE1RZzNOxg-yoluV13URP5a7k2MEVQ41rwK0yKyosbz9Q8Rn_lI3i3OwjVcMR9RbTtIHt0VgtWtxmKl7g_B8TYCs2a04L3T9UitWk5t-GVZiQPmOPJw"/>
+<div class="min-w-0 flex-1">
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Arcane Archivist</h3>
+<p class="text-xs text-primary font-medium mt-0.5">Chapter 64</p>
+<p class="text-xs text-slate-400 mt-1">45 mins ago</p>
+</div>
+</a>
+<a class="flex items-center gap-4 p-3 rounded-xl bg-slate-900/60 border border-slate-800/80 hover:border-primary/50 transition-all group" href="#">
+<img class="w-16 h-20 rounded-lg object-cover shrink-0" data-alt="A dark-mode sports manga thumbnail of a sprinter poised at the starting blocks in a night stadium under cool cyan floodlights." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCtUF5VUygOw6gw38HMEuIx_rzqnUjkOSMZoXc3SbOSBNf8cO3eIcj8jUOBPlxJq9IVLmDVBtJi4dYreojAoFUetNTBTFWuWIvkqVE5p_2fAR1l-WvkB5JbvUb98TtE-_hrU7vQF6JWcNrAGKqpxM9AGWkeaMaQdwP5Et2l8pDDQ_EetzNq-Qk6Exa1PZF5wlqxHxWngNq_NllkpPGZ_FsESRuR2hC-MnHxoqQg4ap9sqH3UHlQBuvYRv4fQOjm_Q"/>
+<div class="min-w-0 flex-1">
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Velocity Zero</h3>
+<p class="text-xs text-primary font-medium mt-0.5">Chapter 91</p>
+<p class="text-xs text-slate-400 mt-1">1 hour ago</p>
+</div>
+</a>
+<a class="flex items-center gap-4 p-3 rounded-xl bg-slate-900/60 border border-slate-800/80 hover:border-primary/50 transition-all group" href="#">
+<img class="w-16 h-20 rounded-lg object-cover shrink-0" data-alt="A dark-mode mystery manga thumbnail of a violinist playing on an empty midnight stage with soft cyan spotlighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBD0rbiQlC0OAEIvGTqFxQMPpVQjpZpiTle2ZiSdFtza7iQu-PAOuPJcT97AkfTT9oSjHknwN90kK0YqO4TP8pW_xP95ikmAYeNvewBstDOtTm-sYbBhxMNjgUEyXEaGLDpNlL-2VBtM_RVnMdPmB2I0IaZUi_fzF7td-obhP1ojcTFNg3jhiSPBeNqkzIe-kfxXKyyO7kkSSNFgqwmwe5iJCRnO_6zxX4EvCcAEZM2Hb3Uk37kO2ci44b-y8Bb8A"/>
+<div class="min-w-0 flex-1">
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Nocturne in C</h3>
+<p class="text-xs text-primary font-medium mt-0.5">Chapter 33</p>
+<p class="text-xs text-slate-400 mt-1">3 hours ago</p>
+</div>
+</a>
+</div>
+</section>
+<!-- Popular Genres Chips -->
+<section aria-label="Popular Genres" class="lg:col-span-4 space-y-4">
+<h2 class="text-xl font-bold tracking-tight text-slate-100 font-display flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">category</span>
+          Popular Genres
+        </h2>
+<div class="p-5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-wrap gap-2.5">
+<a class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-primary/15 text-primary border border-primary/40 hover:bg-primary hover:text-slate-950 transition-colors" href="#">Action</a>
+<a class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:border-primary hover:text-primary transition-colors" href="#">Fantasy</a>
+<a class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:border-primary hover:text-primary transition-colors" href="#">Romance</a>
+<a class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:border-primary hover:text-primary transition-colors" href="#">Sci-Fi</a>
+<a class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:border-primary hover:text-primary transition-colors" href="#">Seinen</a>
+<a class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:border-primary hover:text-primary transition-colors" href="#">Thriller</a>
+<a class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:border-primary hover:text-primary transition-colors" href="#">Slice of Life</a>
+<a class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:border-primary hover:text-primary transition-colors" href="#">Martial Arts</a>
+<a class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:border-primary hover:text-primary transition-colors" href="#">Mystery</a>
+<a class="px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:border-primary hover:text-primary transition-colors" href="#">Supernatural</a>
+</div>
+</section>
+</div>
+<!-- Recommended Comics -->
+<section aria-label="Recommended Comics" class="space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="text-xl font-bold tracking-tight text-slate-100 font-display flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">recommend</span>
+          Recommended for You
+        </h2>
+<a class="text-xs font-semibold text-primary hover:underline flex items-center gap-1" href="#">
+          Refresh
+          <span class="material-symbols-outlined text-sm">refresh</span>
+</a>
+</div>
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
+<a class="group bg-slate-900/60 border border-slate-800/80 rounded-xl overflow-hidden hover:border-primary/50 transition-all" href="#">
+<div class="aspect-[3/4] overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A dark-mode fantasy manga cover featuring a lone knight resting by a glowing cyan campfire in an ancient ruined courtyard under deep navy night skies." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDQpm1r5F5xEUEWkZWmz6rpjs7vOpXvModzIiexNP6DwGy2WKrmFRKyskQUBK34rbDJ9l4jwHLcPbTxMksjuAj-0_r3HEtLO0LsBOMaKUh-bUTEwz66A7mGE9f8Ffg2_ZRYziF0GwLepSuDBnD7a2sNA-7Oye4QVicU2xu9cVaYFO8LW1OG72zUW6Wy0OuU92zkolG-X57sF0bkZOD5CVo3NzXIjGbZeuylyVPC1FmUuSfPOpYT0eQDFPN3iJA34g"/>
+</div>
+<div class="p-3">
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Ashen Vigil</h3>
+<p class="text-xs text-slate-400 mt-0.5">Dark Fantasy â€¢ 98 Ch.</p>
+</div>
+</a>
+<a class="group bg-slate-900/60 border border-slate-800/80 rounded-xl overflow-hidden hover:border-primary/50 transition-all" href="#">
+<div class="aspect-[3/4] overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A dark-mode cyberpunk manhwa cover of a hacker surrounded by translucent cyan data screens in a dimly lit basement studio." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAcy0IinRQPa-QOHKl9iVA56N6emZjjodCFaoTmq_sQDlCds_Wca_w2JWxB2zOVv1mMubQ_KMc3FpNSWtmrplHrEX9zI_EMUN8V4j5goSAeQis7vfECeFUFlYOLQ6g0LaJM67HDo40TJUuqLKiFbYKwwneS0i0Pov7Cj_86drYuuM312HzNhkVcGDvj1grDsFpjrEe-tqcsv8_Pzhto00VqkZ3fmak3zcqiGJ4Fs2SEOfbPig8FpjxtfFbeLqDR8A"/>
+</div>
+<div class="p-3">
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Ghost Protocol 9</h3>
+<p class="text-xs text-slate-400 mt-0.5">Sci-Fi â€¢ 52 Ch.</p>
+</div>
+</a>
+<a class="group bg-slate-900/60 border border-slate-800/80 rounded-xl overflow-hidden hover:border-primary/50 transition-all" href="#">
+<div class="aspect-[3/4] overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A dark-mode historical manga cover showing a samurai standing on a wooden bridge in heavy snowfall under a deep navy sky." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCXPKcBFalGJ2YmUbDwrFmsyEQ6mgrnS3b-i-4-qn68BbVrZDpXFfK1kA5_O13s5Mn0dgbe6BoxBtnH8wAruRsXrEXqUWDl8c8x0XphmBzX7RTP9IJsHPS3NZaJ3h_MLkZCEAmd3EM3Ul8LRaB8LXyQhVVXzPg4CPVHODkrxmT5mlK_cDjuSN5Zsxy4WPF9tg4DT8XSfF1IYArHNWFpUzDItsRo5OsPW0FP4XUKcI3wfEv2kZ3L7hZTVfquxdgMiw"/>
+</div>
+<div class="p-3">
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Winter Ronin</h3>
+<p class="text-xs text-slate-400 mt-0.5">Historical â€¢ 110 Ch.</p>
+</div>
+</a>
+<a class="group bg-slate-900/60 border border-slate-800/80 rounded-xl overflow-hidden hover:border-primary/50 transition-all" href="#">
+<div class="aspect-[3/4] overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A dark-mode supernatural manga cover depicting a young medium holding a glowing cyan paper lantern in a quiet shrine." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCFAQlcW8FHfSiULtJ6FTS1cTBd_nUOdtlE9dCzsxj5LI3HTVdVbLHnfjMzBXqZh0g1c6-qBWPX1c3HGA0TENmznyMXb1r6IGwkCNtoXsWJIwEEARbA2iX6o4b568J81uJsFE0A4sR7ChjpUfwMcBQQgJWv4D10ZcQjaScuQtMXmU4YX6xvFIFiRqAA-XzWl_qI5rbLvqtCHpgAO-RnDw37YK5TUqWMcKHW1JrBUpcRdQCS4ivT_9uUchApzYDEcg"/>
+</div>
+<div class="p-3">
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Shrine of Echoes</h3>
+<p class="text-xs text-slate-400 mt-0.5">Supernatural â€¢ 41 Ch.</p>
+</div>
+</a>
+<a class="group bg-slate-900/60 border border-slate-800/80 rounded-xl overflow-hidden hover:border-primary/50 transition-all hidden lg:block" href="#">
+<div class="aspect-[3/4] overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="A dark-mode adventure manhwa cover showing an explorer standing before a colossal subterranean crystal cavern glowing with muted cyan light." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC09rOtJZhJxmyaRKy1AfnuD3a2N1Cdaa7baiKMGDZJDAw6S4U1dg9CqsoKX0bACAu9DJvqMzf6fgSw7CIOxVOd8pGFqcOo6UN7IxQEVuHpfijaq-opYcAksOZYuon4iBdo7dv9HXzczrFFu-AX0eTUQRxSmMtkB44KVW2JB2fY1hh2JkCPNNePnRg75b1VnK9oJ5PLNmt2hFLJhPGzyOcehtoYB9Z0Qlp7ZkcSECDzIyFd1YbeOeILxEgnljCgRQ"/>
+</div>
+<div class="p-3">
+<h3 class="text-sm font-semibold text-slate-100 truncate group-hover:text-primary transition-colors">Deep Cavern</h3>
+<p class="text-xs text-slate-400 mt-0.5">Adventure â€¢ 76 Ch.</p>
+</div>
+</a>
+</div>
+</section>
+</main>
+<!-- Clean Dark Footer -->
+<footer class="w-full bg-slate-900/90 border-t border-slate-800/80 mt-12">
+<div class="max-w-7xl mx-auto px-6 py-8 flex flex-col md:flex-row items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<span class="text-lg font-bold font-display text-primary">MangaApp</span>
+<span class="text-sm text-slate-400">Â© 2025 MangaApp. All rights reserved.</span>
+</div>
+<nav class="flex items-center gap-6 text-sm">
+<a class="text-slate-400 font-medium hover:text-primary transition-colors duration-200 active:scale-95" href="#">About</a>
+<a class="text-slate-400 font-medium hover:text-primary transition-colors duration-200 active:scale-95" href="#">Terms</a>
+<a class="text-slate-400 font-medium hover:text-primary transition-colors duration-200 active:scale-95" href="#">Privacy</a>
+<a class="text-slate-400 font-medium hover:text-primary transition-colors duration-200 active:scale-95" href="#">Help</a>
+</nav>
+</div>
+</footer>
+</body></html>

@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Explore &amp; Search â€” MangaApp</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary": "#8f4e00",
+            "surface-container-highest": "#e0e3e5",
+            "tertiary-container": "#eb9443",
+            "secondary-fixed": "#c0e8ff",
+            "secondary-container": "#7ed4fd",
+            "background": "#f7f9fb",
+            "on-background": "#191c1e",
+            "surface-tint": "#006876",
+            "on-secondary-fixed": "#001e2b",
+            "on-secondary-fixed-variant": "#004d66",
+            "outline-variant": "#bcc9cc",
+            "on-surface-variant": "#3d494c",
+            "outline": "#6d797c",
+            "surface-container-low": "#f2f4f6",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "secondary-fixed-dim": "#7bd1fa",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-primary-fixed": "#001f25",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-fixed": "#ffdcc2",
+            "surface-bright": "#f7f9fb",
+            "primary-container": "#22b8cf",
+            "surface-container": "#eceef0",
+            "on-primary-container": "#00444e",
+            "primary-fixed": "#a1efff",
+            "on-tertiary": "#ffffff",
+            "on-surface": "#191c1e",
+            "inverse-surface": "#2d3133",
+            "surface-dim": "#d8dadc",
+            "on-tertiary-fixed": "#2e1500",
+            "error": "#ba1a1a",
+            "inverse-primary": "#53d7ef",
+            "on-error-container": "#93000a",
+            "surface-variant": "#e0e3e5",
+            "inverse-on-surface": "#eff1f3",
+            "on-secondary-container": "#005b78",
+            "tertiary-fixed-dim": "#ffb77b",
+            "surface-container-high": "#e6e8ea",
+            "primary-fixed-dim": "#53d7ef",
+            "on-tertiary-fixed-variant": "#6d3a00",
+            "on-primary-fixed-variant": "#004e5a",
+            "surface": "#f7f9fb",
+            "on-tertiary-container": "#5f3200",
+            "secondary": "#006686",
+            "primary": "#006876"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Plus Jakarta Sans"
+            ],
+            "display": [
+              "Plus Jakarta Sans"
+            ],
+            "body": [
+              "Plus Jakarta Sans"
+            ],
+            "label": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col antialiased">
+<!-- Sticky Top Navigation Bar -->
+<header class="sticky top-0 z-50 w-full bg-surface/90 dark:bg-inverse-surface/90 backdrop-blur-md shadow-sm dark:shadow-none">
+<div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
+<div class="flex items-center gap-8">
+<a class="text-xl font-bold font-headline text-primary dark:text-inverse-primary tracking-tight flex items-center gap-2" href="#">
+<span class="material-symbols-outlined text-primary-container" data-icon="menu_book" data-weight="fill" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+<span>MangaApp</span>
+</a>
+<nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant dark:text-inverse-on-surface/70 font-medium hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200 active:scale-95 transition-transform duration-150" href="#">Home</a>
+<a aria-current="page" class="text-primary dark:text-inverse-primary font-semibold border-b-2 border-primary dark:border-inverse-primary pb-1 hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200 active:scale-95 transition-transform duration-150" href="#">Explore</a>
+<a class="text-on-surface-variant dark:text-inverse-on-surface/70 font-medium hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200 active:scale-95 transition-transform duration-150" href="#">Genres</a>
+<a class="text-on-surface-variant dark:text-inverse-on-surface/70 font-medium hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200 active:scale-95 transition-transform duration-150" href="#">Library</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<div class="hidden sm:flex items-center bg-surface-container-low rounded-full px-3.5 py-1.5 border border-outline-variant/40 focus-within:border-primary-container transition-colors">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] mr-2" data-icon="search">search</span>
+<input class="bg-transparent border-none p-0 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:ring-0 w-40 lg:w-52" placeholder="Quick search..." type="text"/>
+</div>
+<button class="relative rounded-full p-0.5 ring-2 ring-primary-container/30 hover:ring-primary-container transition-all active:scale-95" type="button">
+<img alt="User profile avatar" class="w-9 h-9 rounded-full object-cover" data-alt="Clean modern portrait avatar of a young manga reader with stylish headphones, soft studio lighting, bright airy light-mode aesthetic, subtle cyan and slate-blue color accents, crisp digital illustration style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB0PET6fH5X1tldGrrAPQvyvEt8CZHOPIqRGypWmwfqLmnittrLO2oNTlyGdnPH673MH12jRIThhhA4U0zWOsodjH_yeAgZPj8vbRh_ioqJWHY-Kh86YTjGCjffvQI6TGQDhPRlS96sH8fusDN276i1nlUBsHA4y-fNeq-C2IFhg-mj0OFKq43glOcjPZxnarLO-7jaD5z20bLRTlpMFgUa-J03M2QqlA2042IbMolmydfo5vP7m2QUE7jel4adMA"/>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 max-w-7xl w-full mx-auto px-6 py-10">
+<!-- Search & Suggestions Header -->
+<section class="max-w-3xl mx-auto text-center mb-10">
+<h1 class="text-3xl sm:text-4xl font-extrabold font-headline text-on-surface tracking-tight mb-3">
+        Explore &amp; Discover
+      </h1>
+<p class="text-on-surface-variant text-sm sm:text-base mb-6">
+        Browse thousands of serialized manga, manhwa, and webtoons updated daily.
+      </p>
+<!-- Prominent Search Input -->
+<div class="relative flex items-center w-full bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/60 focus-within:border-primary-container focus-within:ring-2 focus-within:ring-primary-container/20 transition-all">
+<span class="material-symbols-outlined text-on-surface-variant pl-4 pr-2 text-[22px]" data-icon="search">search</span>
+<input class="w-full py-3.5 pr-24 bg-transparent border-none text-on-surface placeholder:text-on-surface-variant/70 focus:ring-0 text-base" id="main-search-input" placeholder="Search titles, authors, genres..." type="text"/>
+<button class="hidden mr-2 px-3 py-1.5 text-xs font-semibold text-on-surface-variant hover:text-on-surface bg-surface-container-low rounded-lg transition-colors" id="clear-search-btn" type="button">
+          Clear
+        </button>
+</div>
+<!-- Recent Search Chips -->
+<div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+<span class="text-xs font-medium text-on-surface-variant mr-1">Recent:</span>
+<button class="recent-chip px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low text-on-surface-variant hover:bg-primary-fixed/50 hover:text-primary transition-colors" type="button">Solo Horizon</button>
+<button class="recent-chip px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low text-on-surface-variant hover:bg-primary-fixed/50 hover:text-primary transition-colors" type="button">Cyberpunk</button>
+<button class="recent-chip px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low text-on-surface-variant hover:bg-primary-fixed/50 hover:text-primary transition-colors" type="button">Action</button>
+<button class="recent-chip px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low text-on-surface-variant hover:bg-primary-fixed/50 hover:text-primary transition-colors" type="button">Isekai</button>
+<button class="recent-chip px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low text-on-surface-variant hover:bg-primary-fixed/50 hover:text-primary transition-colors" type="button">Romance</button>
+</div>
+</section>
+<!-- Filter Bar -->
+<section class="bg-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-sm border border-outline-variant/40 mb-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+<!-- Genre Filter Pills -->
+<div class="flex flex-wrap items-center gap-2" id="genre-filters">
+<button class="genre-pill px-4 py-1.5 rounded-full text-sm font-semibold bg-primary-container text-on-primary-container transition-colors" data-genre="All" type="button">All</button>
+<button class="genre-pill px-4 py-1.5 rounded-full text-sm font-medium bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors" data-genre="Action" type="button">Action</button>
+<button class="genre-pill px-4 py-1.5 rounded-full text-sm font-medium bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors" data-genre="Fantasy" type="button">Fantasy</button>
+<button class="genre-pill px-4 py-1.5 rounded-full text-sm font-medium bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors" data-genre="Romance" type="button">Romance</button>
+<button class="genre-pill px-4 py-1.5 rounded-full text-sm font-medium bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors" data-genre="Sci-Fi" type="button">Sci-Fi</button>
+<button class="genre-pill px-4 py-1.5 rounded-full text-sm font-medium bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors" data-genre="Mystery" type="button">Mystery</button>
+<button class="genre-pill px-4 py-1.5 rounded-full text-sm font-medium bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors" data-genre="Slice of Life" type="button">Slice of Life</button>
+</div>
+<!-- Status & Sort Controls -->
+<div class="flex flex-wrap items-center gap-3 shrink-0">
+<!-- Status Segmented Pills -->
+<div class="inline-flex items-center bg-surface-container-low p-1 rounded-full" id="status-filters">
+<button class="status-pill px-3.5 py-1 rounded-full text-xs font-semibold bg-surface-container-lowest text-on-surface shadow-sm transition-all" data-status="All" type="button">All</button>
+<button class="status-pill px-3.5 py-1 rounded-full text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all" data-status="Ongoing" type="button">Ongoing</button>
+<button class="status-pill px-3.5 py-1 rounded-full text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all" data-status="Completed" type="button">Completed</button>
+</div>
+<!-- Sort Dropdown -->
+<div class="relative">
+<select class="appearance-none bg-surface-container-low border border-outline-variant/50 text-on-surface text-xs font-semibold rounded-lg pl-3.5 pr-8 py-2 focus:outline-none focus:border-primary-container cursor-pointer" id="sort-select">
+<option value="popular">Popular</option>
+<option value="latest">Latest Updates</option>
+<option value="recent">Recently Added</option>
+</select>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+</section>
+<!-- Results Count -->
+<div class="flex items-center justify-between mb-5">
+<p class="text-sm text-on-surface-variant font-medium">
+        Showing <span class="text-on-surface font-bold" id="results-count">15</span> series
+      </p>
+</div>
+<!-- Responsive 5-Column Comic Grid -->
+<section class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6" id="comic-grid">
+<!-- Card 1 -->
+<article class="comic-card group cursor-pointer flex flex-col" data-genre="Action" data-status="Ongoing" data-title="Solo Horizon">
+<div class="aspect-[3/4] rounded-xl overflow-hidden bg-surface-container shadow-sm group-hover:shadow-md transition-shadow duration-200 mb-3">
+<img alt="Solo Horizon cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Dynamic manhwa cover illustration of a lone swordsman standing on a crystalline cliff overlooking a glowing cyan horizon at dawn, crisp linework, cel-shaded anime art style, vibrant soft cyan and deep navy palette, clean modern light-mode commercial comic aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDdGFHqwKFnNrC299xQMFjf0TDS3y00HFw_bub4hW6hO0PrwkGVb4QMolK218cWOpGQOeCTYnXAwJMENpnzSlSODRGWIZU6oX4HWLNwLcOcV1hfByl-fr53k3cRaBUyFlimur7BecI_zKKUt8d5HEx8nDBtUfj6w5m_T1MV83m1XFt5S_PACqbZenbILRITNdm9iH63VZmwR7JvO7YDRvibpgsob3y0NNkqFt1xNjoxnECY68VtXCcYPbXqFi68-Q"/>
+</div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary-fixed/60 text-on-primary-fixed-variant">Action</span>
+<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container">NEW</span>
+</div>
+<h2 class="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">Solo Horizon</h2>
+<div class="flex items-center justify-between mt-1 text-xs text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-tertiary-container text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+            4.9
+          </span>
+<span>Ch. 142</span>
+</div>
+</article>
+<!-- Card 2 -->
+<article class="comic-card group cursor-pointer flex flex-col" data-genre="Sci-Fi" data-status="Ongoing" data-title="Neon Echoes: 2099">
+<div class="aspect-[3/4] rounded-xl overflow-hidden bg-surface-container shadow-sm group-hover:shadow-md transition-shadow duration-200 mb-3">
+<img alt="Neon Echoes: 2099 cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Sleek cyberpunk manga cover featuring a young female courier with glowing cyan visor in a bright futuristic metropolis, clean architectural lines, high-contrast digital illustration, airy sky-blue and slate-gray tones, modern commercial webtoon style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB317ab7qQmm1oetcErPM8AO524Fn-UkY5lG5k1PMy6hkm7470HTTAklzjELkXon8681S5hr7_oRmm4UQ4-IA_8sI-USl3_nZz_otIe9Zw_o9wvocAB4hMMx_xmz0lD22kj2reBAnQNf9-M6YvEhYqp-EMsOAGcaJCLs0RBDh7kGIETrb1BaT1FKOwcHefgKH6NCIWiqB6EMCDQbznop8TgcsWNmrrPEh3tEoNVVqdXDjzukv5_cADG4l3I4T1aug"/>
+</div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant">Sci-Fi</span>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Ch. 88</span>
+</div>
+<h2 class="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">Neon Echoes: 2099</h2>
+<div class="flex items-center justify-between mt-1 text-xs text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-tertiary-container text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+            4.8
+          </span>
+<span>Ongoing</span>
+</div>
+</article>
+<!-- Card 3 -->
+<article class="comic-card group cursor-pointer flex flex-col" data-genre="Fantasy" data-status="Ongoing" data-title="Aether Academy">
+<div class="aspect-[3/4] rounded-xl overflow-hidden bg-surface-container shadow-sm group-hover:shadow-md transition-shadow duration-200 mb-3">
+<img alt="Aether Academy cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Bright fantasy manga cover showing floating marble spires of a magic academy above sunlit clouds with two young mages in crisp uniforms, vibrant pastel sky-blue and warm white lighting, detailed anime illustration style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDGdOokngEMPO6OEIuNc4fhzP42pdXJRfaRZm5GZqau6c-iz8iCbYPIlP9wu1F95qVZBEWs6tCYvbSqWZ_T5Oj69OWMNzNcA8fTPQkBh7QZquCHDryiXLwGMrNPPPSqwXId11CefS4o0TAkhQwCR6Ck2XCAq8F0t6WTA2UcqSFieFmuENE9udaCt_T-Tgb6ZyYNDwf_OkdZzm_Q2udkPNeFKRuXDAY-1Mv172eIM894HwVi_MOJZZRIZgXKe3jtPA"/>
+</div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary-fixed/60 text-on-primary-fixed-variant">Fantasy</span>
+<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container">NEW</span>
+</div>
+<h2 class="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">Aether Academy</h2>
+<div class="flex items-center justify-between mt-1 text-xs text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-tertiary-container text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+            4.9
+          </span>
+<span>Ch. 64</span>
+</div>
+</article>
+<!-- Card 4 -->
+<article class="comic-card group cursor-pointer flex flex-col" data-genre="Romance" data-status="Completed" data-title="Cherry Blossom Letters">
+<div class="aspect-[3/4] rounded-xl overflow-hidden bg-surface-container shadow-sm group-hover:shadow-md transition-shadow duration-200 mb-3">
+<img alt="Cherry Blossom Letters cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Soft romantic manga cover illustration of two high school students walking under blooming sakura trees by a sunlit riverside, gentle warm-white and soft sky-blue atmosphere, delicate watercolor-inspired anime line art." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAN6tK8Rp7SE6s7Eup5ZUhSycDwq6t26TpjkHsggPhFagVpvCx_Wi0t7iLO3y8d9IghcrYtcqCcDWkKqziVX9EAbW0PZu6QwxjLm6MBSIlpSHI3MnHOt58nhzX2nlYauOFX8a3oodLkj3lqnQwOje23QL_-FNR4nhu5Za6SjK9Bu2lA57tzpZRvh0gQ9IevY9lKRpY-uxDc9ZnLEKZnOt1iNIXXTlcw3Bd6oH0Eej3gcA2xeAS16Xr2Wu_ywN55iQ"/>
+</div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant">Romance</span>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Ch. 112</span>
+</div>
+<h2 class="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">Cherry Blossom Letters</h2>
+<div class="flex items-center justify-between mt-1 text-xs text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-tertiary-container text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+            4.7
+          </span>
+<span>Completed</span>
+</div>
+</article>
+<!-- Card 5 -->
+<article class="comic-card group cursor-pointer flex flex-col" data-genre="Mystery" data-status="Ongoing" data-title="The Glass Detective">
+<div class="aspect-[3/4] rounded-xl overflow-hidden bg-surface-container shadow-sm group-hover:shadow-md transition-shadow duration-200 mb-3">
+<img alt="The Glass Detective cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Atmospheric mystery manga cover featuring a sharp-eyed investigator in a tailored trench coat holding a magnifying lens inside a sunlit Victorian conservatory, crisp ink lines, cool slate-blue and cyan highlights." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCwYVSz2hoBWn3iydYy1wPnCaYIrRzQs1RWzUHB52PTeCTup9rVXxjznsGxg6-BAyhO_RyqetDtidpAF8DDhc3rtmluMS7q6OsNUgKxDN5T1v2knSTjAQoV7KloE9LAY7wnYGV1CSSDwwrSzF0TiPp6yQzmRw0_pnDVn51EnRAkIoQtGsPH550fOL0qUSHXAYInqUwAiVEVEj3wE8-xvKmE9fzJ-BX-G2FfPM6468mmdERFx6X_JnMrrh542cL_QQ"/>
+</div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">Mystery</span>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Ch. 53</span>
+</div>
+<h2 class="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">The Glass Detective</h2>
+<div class="flex items-center justify-between mt-1 text-xs text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-tertiary-container text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+            4.8
+          </span>
+<span>Ongoing</span>
+</div>
+</article>
+<!-- Card 6 -->
+<article class="comic-card group cursor-pointer flex flex-col" data-genre="Slice of Life" data-status="Ongoing" data-title="Morning Brew &amp; Cats">
+<div class="aspect-[3/4] rounded-xl overflow-hidden bg-surface-container shadow-sm group-hover:shadow-md transition-shadow duration-200 mb-3">
+<img alt="Morning Brew &amp; Cats cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Cozy slice-of-life manga cover showing a sunlit corner cafe counter with a barista pouring latte art while two fluffy cats nap by the window, bright airy warm-white lighting, clean modern comic illustration." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC271VMjrqCeXCDSJIcnDh-3jZgHVDsMjO-a_AVuCVJIwtXjKvfvJN1DUuHMmtPu3fBNOUSv91-A-xqGkPeMeGomQDxiFtleuDzc9X-uN7zLOn4C75vkghDLIcmG-wU4etpdr4QpmXbJ-RFgjS5MwT8WwYFBvo4hKz12-iYVh0nTq3zQ38iPyNsEHzdbRcmJVgoN2FgA1ORghzKIGOWW8KS1nwT8vR1VN-RRSo15NXJof0JDQsZzgo-65HmViEAhA"/>
+</div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant">Slice of Life</span>
+<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container">NEW</span>
+</div>
+<h2 class="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">Morning Brew &amp; Cats</h2>
+<div class="flex items-center justify-between mt-1 text-xs text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-tertiary-container text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+            4.9
+          </span>
+<span>Ch. 39</span>
+</div>
+</article>
+<!-- Card 7 -->
+<article class="comic-card group cursor-pointer flex flex-col" data-genre="Action" data-status="Completed" data-title="Blade of the Tempest">
+<div class="aspect-[3/4] rounded-xl overflow-hidden bg-surface-container shadow-sm group-hover:shadow-md transition-shadow duration-200 mb-3">
+<img alt="Blade of the Tempest cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="High-energy action manhwa cover of a martial artist unleashing a swirling cyan windslash in a bamboo forest, dynamic perspective, crisp digital painting, bright sky-blue and deep navy contrast." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBl62a-1s0qcR9n-OnLTCpiQtKebdJiDEFCTNScH55_EGyGmw5w5wHHuLLRAMOSkfa5iDMJzVYhzPaFK0n-WDyUlc-Se0nxOHmXql3GSzExeZXT5Rh58xwIh58qrSxyc_3VKaEyw50u0nD2p6w5SwdIedqdG4HFez2EQf5QDvQb17H4DrJdIS_Gr8XCg4P3TiejtIuPQBelE9eyJhjG0egVojyz7RRsRR7V3NduWvCMFFgDmGopwcjYS8I40s-WNg"/>
+</div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary-fixed/60 text-on-primary-fixed-variant">Action</span>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Ch. 210</span>
+</div>
+<h2 class="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">Blade of the Tempest</h2>
+<div class="flex items-center justify-between mt-1 text-xs text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-tertiary-container text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+            4.8
+          </span>
+<span>Completed</span>
+</div>
+</article>
+<!-- Card 8 -->
+<article class="comic-card group cursor-pointer flex flex-col" data-genre="Fantasy" data-status="Ongoing" data-title="Starlight Guild">
+<div class="aspect-[3/4] rounded-xl overflow-hidden bg-surface-container shadow-sm group-hover:shadow-md transition-shadow duration-200 mb-3">
+<img alt="Starlight Guild cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Adventure fantasy webtoon cover featuring a party of four young explorers standing before an ancient glowing rune gate in a sunlit valley, vibrant cel-shaded anime art, soft cyan and emerald accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD5L51Oh0HRAc0UaQzylNWzGtjaFpuSFNgY5WxLI0OGRB14Ldt2NxmNabj9mgfDCeQrsAh6NSi2rLVwq0sU6IAWJb4ul762jjgArGg-7MGHB3GeVsLhPkiakeAylD7AGc6Rf1SWwkFu_PUkNNA0R8LgGp5HCUxn-AevBpYkyYFJKdHLiBhHH4PnWbbc5ACDfCMcsq-U3hXavan_YlX9bOSQXhS7RiSmAfZp34q7PkYtItZJPC4lXB-dTt3tUE5F8w"/>
+</div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary-fixed/60 text-on-primary-fixed-variant">Fantasy</span>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Ch. 95</span>
+</div>
+<h2 class="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">Starlight Guild</h2>
+<div class="flex items-center justify-between mt-1 text-xs text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-tertiary-container text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+            4.6
+          </span>
+<span>Ongoing</span>
+</div>
+</article>
+<!-- Card 9 -->
+<article class="comic-card group cursor-pointer flex flex-col" data-genre="Sci-Fi" data-status="Ongoing" data-title="Orbital Drift">
+<div class="aspect-[3/4] rounded-xl overflow-hidden bg-surface-container shadow-sm group-hover:shadow-md transition-shadow duration-200 mb-3">
+<img alt="Orbital Drift cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Clean sci-fi manga cover of an astronaut mechanic floating outside a sleek white space station with Earth's bright blue curvature below, crisp technical linework, airy light-mode palette." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCLeAi2KZ6v9W-iRwB_tlRLNUb6K5jXpDIWc1EFR24TVGdLP1cr9gOFN0UsRjvVSxdhj66Wnm6zsmfMWs_9DA1PWVnbgVBPXCrT5EYf3BfnzC5QOcUmGJO-DpxIRDhM66fxKvpKrpdFuQJJt0kgxEAGNgOjNeYCCli6Q6HYOqTvS8qEPWqd6xwVT1Ad5pNQ-wPmHTG-EJCjS0VeVPLahOT6X5GEcc1oHhn1c3BPxZ1YdDudLB_bTFPdluokGewqFw"/>
+</div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant">Sci-Fi</span>
+<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container">NEW</span>
+</div>
+<h2 class="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">Orbital Drift</h2>
+<div class="flex items-center justify-between mt-1 text-xs text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-tertiary-container text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+            4.9
+          </span>
+<span>Ch. 27</span>
+</div>
+</article>
+<!-- Card 10 -->
+<article class="comic-card group cursor-pointer flex flex-col" data-genre="Romance" data-status="Ongoing" data-title="Summer After Rain">
+<div class="aspect-[3/4] rounded-xl overflow-hidden bg-surface-container shadow-sm group-hover:shadow-md transition-shadow duration-200 mb-3">
+<img alt="Summer After Rain cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Bright romance manga cover of two students sharing a clear vinyl umbrella on a sunlit crosswalk after a summer rainstorm, glistening puddles, soft cyan sky reflections, crisp anime illustration." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBsnpfXAea2LjL_WQbdulXsx8o2pziX1y-ufPXy_VOaV9QGAeBaHtjX0wKxum9YIfCXX17KVwaS-oSN6xBhnbOal0KnVPjxh0bV7ffYUnjCVQuts4Hf0TIwl54-C9rQ1lZw6QZbXQDXGpTZ_c3xx4kLNoDrX80sRY-9Mnf7nLWAJyh-cSknsMs_6aiV7gYpnpKJJKkvdMtHGtivgG-mtJsjXwdGFOrnrTJGrUJ_dUw4NjE0wzYeyQKVKV3ZSFlqLg"/>
+</div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant">Romance</span>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Ch. 71</span>
+</div>
+<h2 class="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">Summer After Rain</h2>
+<div class="flex items-center justify-between mt-1 text-xs text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-tertiary-container text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+            4.8
+          </span>
+<span>Ongoing</span>
+</div>
+</article>
+<!-- Card 11 -->
+<article class="comic-card group cursor-pointer flex flex-col" data-genre="Mystery" data-status="Completed" data-title="Cipher of Venice">
+<div class="aspect-[3/4] rounded-xl overflow-hidden bg-surface-container shadow-sm group-hover:shadow-md transition-shadow duration-200 mb-3">
+<img alt="Cipher of Venice cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Intriguing mystery manga cover set on a sunlit Venetian canal bridge with a masked courier holding a sealed golden envelope, crisp architectural detail, slate-blue water and warm-white stone." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC_QvMBqPqZYJM9PADt_xOwKoJ3NxgyR6iVlIIxHmiRgdnKNFa-W7ZHzG5upXExRUMTLOQQgt3co_DoerzFJU1scJj7sIELpRw96fkEV4N1OuvDEPIKbrX2voPK5D8_MesuHlUMDfy71J1eCUnixMSBgjDMAmnzlpwzvfyGO2Am31sp8OlHW3c9ODcj6SuMMcHqjEvN46KntJ68YWtPWa0SGWVp0KhRhlbKJHOBVUE2eI8OXb89GGPBk2lVIxAPYQ"/>
+</div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">Mystery</span>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Ch. 84</span>
+</div>
+<h2 class="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">Cipher of Venice</h2>
+<div class="flex items-center justify-between mt-1 text-xs text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-tertiary-container text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+            4.7
+          </span>
+<span>Completed</span>
+</div>
+</article>
+<!-- Card 12 -->
+<article class="comic-card group cursor-pointer flex flex-col" data-genre="Action" data-status="Ongoing" data-title="Crimson Vanguard">
+<div class="aspect-[3/4] rounded-xl overflow-hidden bg-surface-container shadow-sm group-hover:shadow-md transition-shadow duration-200 mb-3">
+<img alt="Crimson Vanguard cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Bold action webtoon cover of a futuristic knight in sleek white and cyan armor wielding a plasma halberd, clean high-key studio lighting, sharp dynamic anime art style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB6NVMDzXp0Uhs1iTyN-ogldRwKPYGl1NAuosoJQEBxcVq9o3qpRg9HVzJo_TU4Y_QFpDP83Y1MZGNImN3xBgZ8z70MwlajVnRWtunzplAt5_jqaJjCy95rfGxMsc8oVZFo7ZSQT3wrXO4yofAbQuwwejLfxNHye5b1gI0xQ-7NYeUPOikxh_QCLsnkvDfQ8EAbHhwN9HPojuwUiTwD9F0J5dcfUd6O69ZxJtBIaUhIDU-fUQhkdiw2SW8W1ja9pw"/>
+</div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary-fixed/60 text-on-primary-fixed-variant">Action</span>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Ch. 119</span>
+</div>
+<h2 class="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">Crimson Vanguard</h2>
+<div class="flex items-center justify-between mt-1 text-xs text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-tertiary-container text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+            4.8
+          </span>
+<span>Ongoing</span>
+</div>
+</article>
+<!-- Card 13 -->
+<article class="comic-card group cursor-pointer flex flex-col" data-genre="Slice of Life" data-status="Completed" data-title="Bakery on 4th Street">
+<div class="aspect-[3/4] rounded-xl overflow-hidden bg-surface-container shadow-sm group-hover:shadow-md transition-shadow duration-200 mb-3">
+<img alt="Bakery on 4th Street cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Warm slice-of-life manga cover of a cheerful young baker arranging fresh croissants in a bright glass storefront, soft morning sunlight, airy pastel blue and warm cream tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAWxccMgF-Psokm58WYBdXADy6qQKzr4HFaiB2damF729m_w15-Y88ZpaF5aeM5urF6kEJ_b5WfJi_FCQoBd6YPTatg2EG8byHbmnzkVYpdx-tbD2UNdFZmnqh-cW5nT3tK4sdNszX5R6US54RD1bNSKtHwMVmTlESt6qtKc9datUQMoP1tKxgGmXpsEoHuTFdhhmZ_aTPsqPtUqReIZgOXEknKCRXYvyvtQjX5bjq9QeS1BY7AhV4gyoD-Qe4l7A"/>
+</div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant">Slice of Life</span>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Ch. 60</span>
+</div>
+<h2 class="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">Bakery on 4th Street</h2>
+<div class="flex items-center justify-between mt-1 text-xs text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-tertiary-container text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+            4.9
+          </span>
+<span>Completed</span>
+</div>
+</article>
+<!-- Card 14 -->
+<article class="comic-card group cursor-pointer flex flex-col" data-genre="Fantasy" data-status="Ongoing" data-title="Chronicles of Eldoria">
+<div class="aspect-[3/4] rounded-xl overflow-hidden bg-surface-container shadow-sm group-hover:shadow-md transition-shadow duration-200 mb-3">
+<img alt="Chronicles of Eldoria cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Epic fantasy manhwa cover showing a silver-haired elven archer perched on a sunlit ancient tree branch overlooking a crystal lake, crisp linework, luminous cyan and forest-green palette." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB9A9akWBDO_D6z1rjSwm0-J8rvBBVlLqprAJBkr5eE8pFcKpowtoA7Qyh0817OubVMK1XeN31fkLV97tAKTcTVI73RyDN3wp3aiiihDf4ASQoUChnuIw13Mz4bDuUO-wKEc9XXhjKQIwzKWFubk525lo6IXnLT-cjxgODZLA1SgwuuXt8-JG4KE2XyCAroXEbm3y_BjtNqG0excO0rlizyi9uwnTtLQeMQ_iKH4mJ_DfXLMxyPvucmdnblcIefsA"/>
+</div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary-fixed/60 text-on-primary-fixed-variant">Fantasy</span>
+<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container">NEW</span>
+</div>
+<h2 class="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">Chronicles of Eldoria</h2>
+<div class="flex items-center justify-between mt-1 text-xs text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-tertiary-container text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+            4.7
+          </span>
+<span>Ch. 48</span>
+</div>
+</article>
+<!-- Card 15 -->
+<article class="comic-card group cursor-pointer flex flex-col" data-genre="Sci-Fi" data-status="Completed" data-title="Quantum Heartbeat">
+<div class="aspect-[3/4] rounded-xl overflow-hidden bg-surface-container shadow-sm group-hover:shadow-md transition-shadow duration-200 mb-3">
+<img alt="Quantum Heartbeat cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Clean sci-fi romance manga cover of a young engineer and an android looking at holographic constellations in a bright glass laboratory, soft cyan glow, modern light-mode anime aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBhVuVerYTVqB5SF-N94Pmt72JjMLi4p2GBWT06l_0dJeoDWs1JdVHGYjtoB5yXBfz8O15dg8skJ83voxEOdgHWMbq95wDdetucr4-b3saDOOx_kldIMnBHP0w8Y-6KoX8LJr6gRX9d4Ueo5AFuduNgXFdh8on3u6Ac4DT61cfDcEfTdUmz6xAYCuoEvta4jbv8-b6t8iaNaVE_k9YCMcyaH6uTjcgJ5PPIHLjrgIXLtcW8j6DxX9bd4Wac8Y2bmQ"/>
+</div>
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant">Sci-Fi</span>
+<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Ch. 92</span>
+</div>
+<h2 class="font-bold text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-1">Quantum Heartbeat</h2>
+<div class="flex items-center justify-between mt-1 text-xs text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-tertiary-container text-[15px]" data-icon="star" data-weight="fill" style="font-variation-settings: 'FILL' 1;">star</span>
+            4.8
+          </span>
+<span>Completed</span>
+</div>
+</article>
+</section>
+<!-- Empty State (hidden by default) -->
+<div class="hidden py-16 text-center" id="empty-state">
+<span class="material-symbols-outlined text-5xl text-outline mb-3" data-icon="search_off">search_off</span>
+<h3 class="text-lg font-bold text-on-surface mb-1">No matching series found</h3>
+<p class="text-sm text-on-surface-variant mb-4">Try adjusting your search query or clearing active filters.</p>
+<button class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary-container font-semibold text-sm hover:opacity-90 transition-opacity" id="reset-all-btn" type="button">
+        Reset Filters
+      </button>
+</div>
+<!-- Pagination / Load More Button -->
+<div class="mt-12 flex justify-center">
+<button class="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-primary-container text-on-primary-container font-semibold text-sm shadow-sm hover:opacity-95 active:scale-95 transition-all" id="load-more-btn" type="button">
+<span>Load More Series</span>
+<span class="material-symbols-outlined text-[18px]" data-icon="expand_more">expand_more</span>
+</button>
+</div>
+</main>
+<!-- Web Footer -->
+<footer class="w-full bg-surface-container-low dark:bg-inverse-surface border-t border-outline-variant/40 dark:border-outline/30 mt-12">
+<div class="max-w-7xl mx-auto px-6 py-8 flex flex-col md:flex-row items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<span class="text-lg font-bold font-headline text-primary dark:text-inverse-primary">MangaApp</span>
+<span class="font-body text-sm text-on-surface-variant dark:text-inverse-on-surface/70">Â© 2025 MangaApp. All rights reserved.</span>
+</div>
+<nav aria-label="Footer Navigation" class="flex items-center gap-6">
+<a class="font-body text-sm text-on-surface-variant dark:text-inverse-on-surface/70 font-medium hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200 active:scale-95 transition-transform duration-150" href="#">About</a>
+<a class="font-body text-sm text-on-surface-variant dark:text-inverse-on-surface/70 font-medium hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200 active:scale-95 transition-transform duration-150" href="#">Terms</a>
+<a class="font-body text-sm text-on-surface-variant dark:text-inverse-on-surface/70 font-medium hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200 active:scale-95 transition-transform duration-150" href="#">Privacy</a>
+<a class="font-body text-sm text-on-surface-variant dark:text-inverse-on-surface/70 font-medium hover:text-primary dark:hover:text-inverse-primary transition-colors duration-200 active:scale-95 transition-transform duration-150" href="#">Help</a>
+</nav>
+</div>
+</footer>
+<script>
+    (function () {
+      const searchInput = document.getElementById('main-search-input');
+      const clearBtn = document.getElementById('clear-search-btn');
+      const genrePills = document.querySelectorAll('.genre-pill');
+      const statusPills = document.querySelectorAll('.status-pill');
+      const recentChips = document.querySelectorAll('.recent-chip');
+      const cards = document.querySelectorAll('.comic-card');
+      const resultsCount = document.getElementById('results-count');
+      const emptyState = document.getElementById('empty-state');
+      const resetAllBtn = document.getElementById('reset-all-btn');
+      const loadMoreBtn = document.getElementById('load-more-btn');
+
+      let activeGenre = 'All';
+      let activeStatus = 'All';
+
+      function filterCards() {
+        const query = searchInput.value.trim().toLowerCase();
+        clearBtn.classList.toggle('hidden', query.length === 0);
+
+        let visible = 0;
+        cards.forEach((card) => {
+          const title = card.dataset.title.toLowerCase();
+          const genre = card.dataset.genre;
+          const status = card.dataset.status;
+
+          const matchesQuery = !query || title.includes(query) || genre.toLowerCase().includes(query);
+          const matchesGenre = activeGenre === 'All' || genre === activeGenre;
+          const matchesStatus = activeStatus === 'All' || status === activeStatus;
+
+          if (matchesQuery && matchesGenre && matchesStatus) {
+            card.classList.remove('hidden');
+            visible++;
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+
+        resultsCount.textContent = visible;
+        emptyState.classList.toggle('hidden', visible > 0);
+        loadMoreBtn.classList.toggle('hidden', visible === 0);
+      }
+
+      searchInput.addEventListener('input', filterCards);
+
+      clearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        filterCards();
+        searchInput.focus();
+      });
+
+      recentChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          searchInput.value = chip.textContent.trim();
+          filterCards();
+        });
+      });
+
+      genrePills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          activeGenre = pill.dataset.genre;
+          genrePills.forEach((p) => {
+            p.classList.remove('bg-primary-container', 'text-on-primary-container', 'font-semibold');
+            p.classList.add('bg-surface-container-low', 'text-on-surface-variant', 'font-medium');
+          });
+          pill.classList.remove('bg-surface-container-low', 'text-on-surface-variant', 'font-medium');
+          pill.classList.add('bg-primary-container', 'text-on-primary-container', 'font-semibold');
+          filterCards();
+        });
+      });
+
+      statusPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          activeStatus = pill.dataset.status;
+          statusPills.forEach((p) => {
+            p.classList.remove('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm', 'font-semibold');
+            p.classList.add('text-on-surface-variant', 'font-medium');
+          });
+          pill.classList.remove('text-on-surface-variant', 'font-medium');
+          pill.classList.add('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm', 'font-semibold');
+          filterCards();
+        });
+      });
+
+      resetAllBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        activeGenre = 'All';
+        activeStatus = 'All';
+        genrePills[0].click();
+        statusPills[0].click();
+      });
+
+      loadMoreBtn.addEventListener('click', () => {
+        loadMoreBtn.querySelector('span').textContent = 'All 15 Series Loaded';
+        loadMoreBtn.disabled = true;
+        loadMoreBtn.classList.add('opacity-60', 'cursor-default');
+      });
+    })();
+  </script>
+</body></html>

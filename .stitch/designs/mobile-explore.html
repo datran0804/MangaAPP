@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>MangaApp â€” Explore &amp; Search</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed-variant": "#004d66",
+            "secondary": "#006686",
+            "surface-container-lowest": "#ffffff",
+            "surface": "#f7f9fb",
+            "secondary-container": "#7ed4fd",
+            "on-surface-variant": "#3d494c",
+            "error-container": "#ffdad6",
+            "on-surface": "#191c1e",
+            "surface-dim": "#d8dadc",
+            "secondary-fixed": "#c0e8ff",
+            "secondary-fixed-dim": "#7bd1fa",
+            "inverse-surface": "#2d3133",
+            "on-primary-container": "#00444e",
+            "on-error-container": "#93000a",
+            "on-tertiary-fixed-variant": "#6d3a00",
+            "surface-bright": "#f7f9fb",
+            "tertiary-fixed": "#ffdcc2",
+            "on-error": "#ffffff",
+            "primary-container": "#22b8cf",
+            "background": "#f7f9fb",
+            "primary-fixed-dim": "#53d7ef",
+            "tertiary-container": "#eb9443",
+            "on-tertiary-fixed": "#2e1500",
+            "surface-container-low": "#f2f4f6",
+            "on-secondary-container": "#005b78",
+            "on-tertiary-container": "#5f3200",
+            "surface-container": "#eceef0",
+            "primary-fixed": "#a1efff",
+            "on-primary-fixed-variant": "#004e5a",
+            "on-primary": "#ffffff",
+            "surface-tint": "#006876",
+            "outline": "#6d797c",
+            "tertiary-fixed-dim": "#ffb77b",
+            "error": "#ba1a1a",
+            "surface-container-high": "#e6e8ea",
+            "inverse-on-surface": "#eff1f3",
+            "on-secondary": "#ffffff",
+            "on-background": "#191c1e",
+            "on-secondary-fixed": "#001e2b",
+            "on-tertiary": "#ffffff",
+            "primary": "#006876",
+            "tertiary": "#8f4e00",
+            "on-primary-fixed": "#001f25",
+            "outline-variant": "#bcc9cc",
+            "surface-container-highest": "#e0e3e5",
+            "inverse-primary": "#53d7ef",
+            "surface-variant": "#e0e3e5"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Plus Jakarta Sans"
+            ],
+            "display": [
+              "Plus Jakarta Sans"
+            ],
+            "body": [
+              "Plus Jakarta Sans"
+            ],
+            "label": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .pt-safe {
+      padding-top: max(env(safe-area-inset-top), 2.75rem);
+    }
+    .pb-safe {
+      padding-bottom: max(env(safe-area-inset-bottom), 1rem);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex justify-center">
+<div class="w-full max-w-md min-h-screen bg-surface flex flex-col relative pb-28">
+<!-- 1. Search Header with iOS Top Safe Area -->
+<header class="pt-safe px-4 pb-2 bg-surface sticky top-0 z-30">
+<div class="flex items-center justify-between mb-3">
+<h1 class="text-2xl font-extrabold font-headline tracking-tight text-on-surface">Explore</h1>
+<span class="text-xs font-medium text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded-full">1,240+ Series</span>
+</div>
+<!-- Prominent Rounded Search Bar -->
+<div class="flex items-center gap-2">
+<div class="flex-1 flex items-center bg-surface-container-lowest rounded-xl px-3.5 h-11 shadow-sm focus-within:ring-2 focus-within:ring-primary-container transition-all">
+<span class="material-symbols-outlined text-on-surface-variant text-xl mr-2.5 select-none">search</span>
+<input class="w-full bg-transparent border-0 p-0 text-sm font-medium text-on-surface placeholder:text-outline focus:ring-0 focus:outline-none" id="search-input" placeholder="Search titles, authors, genres..." type="text"/>
+<button aria-label="Clear search" class="hidden items-center justify-center w-6 h-6 rounded-full bg-surface-container text-on-surface-variant hover:bg-surface-container-high active:scale-95 transition-all ml-1" id="clear-search-btn" type="button">
+<span class="material-symbols-outlined text-sm">close</span>
+</button>
+</div>
+<button aria-label="Filter options" class="w-11 h-11 flex items-center justify-center rounded-xl bg-surface-container-lowest text-on-surface shadow-sm hover:bg-surface-container-low active:scale-95 transition-all shrink-0" type="button">
+<span class="material-symbols-outlined text-xl">tune</span>
+</button>
+</div>
+<!-- Recent Search Chips -->
+<div class="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar pb-1">
+<span class="text-xs font-medium text-outline shrink-0">Recent:</span>
+<button class="recent-chip shrink-0 px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant text-xs font-medium hover:bg-surface-container active:scale-95 transition-all" type="button">Solo Horizon</button>
+<button class="recent-chip shrink-0 px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant text-xs font-medium hover:bg-surface-container active:scale-95 transition-all" type="button">Cyberpunk</button>
+<button class="recent-chip shrink-0 px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant text-xs font-medium hover:bg-surface-container active:scale-95 transition-all" type="button">Action</button>
+<button class="recent-chip shrink-0 px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant text-xs font-medium hover:bg-surface-container active:scale-95 transition-all" type="button">Isekai</button>
+</div>
+</header>
+<!-- 2. Genre & Status Filters -->
+<section class="px-4 pt-2 pb-3 space-y-3">
+<!-- Horizontally Scrollable Genre Pills -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar" id="genre-pills">
+<button class="genre-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold bg-primary-container text-on-primary-container shadow-sm active:scale-95 transition-all" data-genre="All" type="button">All</button>
+<button class="genre-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-medium bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all" data-genre="Action" type="button">Action</button>
+<button class="genre-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-medium bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all" data-genre="Fantasy" type="button">Fantasy</button>
+<button class="genre-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-medium bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all" data-genre="Romance" type="button">Romance</button>
+<button class="genre-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-medium bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all" data-genre="Sci-Fi" type="button">Sci-Fi</button>
+<button class="genre-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-medium bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all" data-genre="Mystery" type="button">Mystery</button>
+<button class="genre-pill shrink-0 px-4 py-1.5 rounded-full text-xs font-medium bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all" data-genre="Slice of Life" type="button">Slice of Life</button>
+</div>
+<!-- Status Filter Pills & Sort Dropdown -->
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-1.5 bg-surface-container-low p-1 rounded-full" id="status-pills">
+<button class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-surface-container-lowest text-on-surface shadow-sm transition-all" data-status="All" type="button">All</button>
+<button class="status-pill px-3 py-1 rounded-full text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all" data-status="Ongoing" type="button">Ongoing</button>
+<button class="status-pill px-3 py-1 rounded-full text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all" data-status="Completed" type="button">Completed</button>
+</div>
+<button class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container-lowest text-on-surface text-xs font-semibold shadow-sm hover:bg-surface-container-low active:scale-95 transition-all" id="sort-btn" type="button">
+<span id="sort-label">Popular</span>
+<span class="text-on-surface-variant text-xs">â–¾</span>
+</button>
+</div>
+</section>
+<!-- 3. Responsive 2-Column Comic Grid -->
+<main class="px-4 flex-1">
+<div class="grid grid-cols-2 gap-x-3.5 gap-y-5">
+<!-- Card 1 -->
+<article class="group flex flex-col cursor-pointer">
+<div class="relative aspect-[3/4] w-full rounded-lg overflow-hidden bg-surface-container-low shadow-sm">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Dynamic anime-style manga cover illustration of a young swordsman leaping through bright azure clouds with a glowing cyan energy blade. Crisp cel-shaded linework, vibrant sky-blue and warm white daylight palette, airy modern commercial manga aesthetic, clean composition with no text." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCL0dmTz-TsA9Gh0-J6brUkgGGg0LD9OBCwjls5AxbV6dBXGROA_JSXoKArfXnM_ZpxyFPvnZVAs7EiuOtZgMmNxYT4leaL8hSXkeKLr_Qb7yclMcVUVpvqx52GXeelVBkYLkpaUrgIRlQfawj0vwpOyyr_xubmvcaAv66W0SoW_t_A5qwS8Xk4iC5L3ymSjPR1aaBzQbd6hz6652rKrLoZ59_JghIj7CeLzy4NIAtAfgpW4Sv9VRlxkpXkDePEmA"/>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-inverse-surface/85 backdrop-blur-sm text-inverse-on-surface text-[11px] font-semibold tracking-tight">Ch. 142</span>
+</div>
+<div class="mt-2 px-0.5">
+<h2 class="text-sm font-bold font-headline text-on-surface leading-snug line-clamp-1">Azure Blade: Skyward</h2>
+<div class="flex items-center justify-between mt-1">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-tertiary-container text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-xs font-semibold text-on-surface">4.9</span>
+</div>
+<span class="text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded-full">Action</span>
+</div>
+</div>
+</article>
+<!-- Card 2 -->
+<article class="group flex flex-col cursor-pointer">
+<div class="relative aspect-[3/4] w-full rounded-lg overflow-hidden bg-surface-container-low shadow-sm">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Sleek sci-fi manhwa cover artwork featuring a futuristic female courier standing on a sunlit glass balcony overlooking a bright, clean cyberpunk metropolis with floating monorails. Soft cyan and pearl white color palette, crisp digital painting style, modern commercial comic aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAn36cdF7SvoYyIJRNtPBpcq6Pz9lApcf48DDI3gcxh_jvWLbRCpvpGXt9UgMOfw6zGWzgnYeGCgQSg1A4Qh15m4Ro6E47IkrMHUMirIyJod07v1EZGPUdFMXwETCh5r2ZT8VVb_afWvUSYISpSl-mYALyCn6AnnWuKnxlA5oiQ8DRfpCFbYA8T43tPKsKkJopDFgzeXmPbRoVEH0s-PLpWxwauUPqqX8WJBjkCsqZgQPIYr-LKPddyLRohbKozfQ"/>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-inverse-surface/85 backdrop-blur-sm text-inverse-on-surface text-[11px] font-semibold tracking-tight">Ch. 88</span>
+</div>
+<div class="mt-2 px-0.5">
+<h2 class="text-sm font-bold font-headline text-on-surface leading-snug line-clamp-1">Neon Astral</h2>
+<div class="flex items-center justify-between mt-1">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-tertiary-container text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-xs font-semibold text-on-surface">4.8</span>
+</div>
+<span class="text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded-full">Sci-Fi</span>
+</div>
+</div>
+</article>
+<!-- Card 3 -->
+<article class="group flex flex-col cursor-pointer">
+<div class="relative aspect-[3/4] w-full rounded-lg overflow-hidden bg-surface-container-low shadow-sm">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Ethereal fantasy manhwa cover illustration of an elemental mage summoning swirling jade and mint-colored wind spirits in a sunlit ancient temple courtyard. Delicate painterly brushwork, bright airy lighting, soft teal and warm ivory palette, modern webtoon cover art." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDE8-YCxLt2HRpz9Mp4wjyilWXL97FWXJY2JqSlreYXG-tt3_kJ4DhvAUbLMixc25ekAA702rOoxi9_Fwc8XVDcqIO5NkjHrGCeYuS1f1I3qyVmt5a6yJtufHEo2BJsqlg6CpMuTf8x-HSSjDyFVoQxp_qxUgVzioLYb4DAcKIyfK4Bl6tUbNtUSdKsJUobHmG5OltN-EoN0mjWmGFJZXfXT3KMg23CJMHXVQpxuEUTTWdL8xt7MYpJDdinbXHyhA"/>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-primary-container text-on-primary-container text-[11px] font-bold tracking-tight">NEW</span>
+</div>
+<div class="mt-2 px-0.5">
+<h2 class="text-sm font-bold font-headline text-on-surface leading-snug line-clamp-1">Jade Tempest</h2>
+<div class="flex items-center justify-between mt-1">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-tertiary-container text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-xs font-semibold text-on-surface">4.9</span>
+</div>
+<span class="text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded-full">Fantasy</span>
+</div>
+</div>
+</article>
+<!-- Card 4 -->
+<article class="group flex flex-col cursor-pointer">
+<div class="relative aspect-[3/4] w-full rounded-lg overflow-hidden bg-surface-container-low shadow-sm">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Warm slice-of-life manga cover illustration of a young artist painting at a sunlit wooden desk surrounded by potted plants and art supplies in a cozy bright studio. Soft pastel mint, warm white, and natural wood tones, clean modern anime illustration style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD_kuVCfSK8iIkkI3UeXNELJsySM3OpTTPZmd56gyMdPx6CSJj6QoMX-ibp1rn_1Bppj7NQM96V9xF6zf8K2hiq6OC6JJ-D4RWAZSA3BfHiOTCjIHdFQ-Oq3KQtfr3rIplMKgckMx5AmQHCqG8hE5SUlw_Sn_qOiGwYoSBD2t9LJeppcwoKia7WUCQYsUBKP5XV7IJfmWpgASLrZCsnW18XqzYHZ2xvxPHH8V1-q5NgkBDP4slhu_bjBeS50Wk0rw"/>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-inverse-surface/85 backdrop-blur-sm text-inverse-on-surface text-[11px] font-semibold tracking-tight">Ch. 64</span>
+</div>
+<div class="mt-2 px-0.5">
+<h2 class="text-sm font-bold font-headline text-on-surface leading-snug line-clamp-1">Mint Atelier</h2>
+<div class="flex items-center justify-between mt-1">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-tertiary-container text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-xs font-semibold text-on-surface">4.7</span>
+</div>
+<span class="text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded-full">Slice of Life</span>
+</div>
+</div>
+</article>
+<!-- Card 5 -->
+<article class="group flex flex-col cursor-pointer">
+<div class="relative aspect-[3/4] w-full rounded-lg overflow-hidden bg-surface-container-low shadow-sm">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Romantic shojo manga cover artwork of two high school students walking along a coastal boardwalk under cherry blossoms and a bright morning sky. Soft sky-blue, blush, and crisp white highlights, expressive clean line art, modern light-mode manga aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBENo-4-dS3sMm251jeMBDK8NaFZj3PXZwyz3BVRVnpdlgT05mSPRBBRTlYJTnxlex_aCXPdgG6GtzrR4taPGDtS5MyZFoxQaeUAa1U2UAofsrhNJOs07gsGxwOXNzC6DS8y8LQY55xJLfbYhObtvNys7TcpsEORZ9IaH9p4Yr0Eo6ctV38h5APvQRM9ToZYyABO4I5C-br5hfDXUH_h2p0o9SBGURdCEsgYjoAthaNKfBvKQr9Mny1MtPL1uND0g"/>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-inverse-surface/85 backdrop-blur-sm text-inverse-on-surface text-[11px] font-semibold tracking-tight">Ch. 31</span>
+</div>
+<div class="mt-2 px-0.5">
+<h2 class="text-sm font-bold font-headline text-on-surface leading-snug line-clamp-1">Springtide Promise</h2>
+<div class="flex items-center justify-between mt-1">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-tertiary-container text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-xs font-semibold text-on-surface">4.8</span>
+</div>
+<span class="text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded-full">Romance</span>
+</div>
+</div>
+</article>
+<!-- Card 6 -->
+<article class="group flex flex-col cursor-pointer">
+<div class="relative aspect-[3/4] w-full rounded-lg overflow-hidden bg-surface-container-low shadow-sm">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Intriguing mystery thriller manga cover illustration of a sharp-eyed detective holding a glowing holographic dossier in a clean minimalist train station. High-contrast slate navy, crisp white, and subtle cyan accent lighting, sleek modern graphic novel style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB7lp1oVeIVxF9kxSyv_CApWGbI4tKX7QyIl7o2kkk6BhPjA5zvN5aAnxtU1hePgKTAlgs2yuP7gkdWV1Lkpa0_JBjvkC-OZWaqI6jPtCSl_TqyavawDsTWxDs1UuDtGmZPLhgoBF3Z-eheG-3xhAwxKWzSFdGCIp1AGux9_D4UXFVU32OR1UUt5MzPakah4S_v7ppe0Sd4RI8EEVyWQKdKG5N6SVqNbEP6wpNgfyDI-MwPolr-qLo5DaDxF0WpQg"/>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-inverse-surface/85 backdrop-blur-sm text-inverse-on-surface text-[11px] font-semibold tracking-tight">Ch. 112</span>
+</div>
+<div class="mt-2 px-0.5">
+<h2 class="text-sm font-bold font-headline text-on-surface leading-snug line-clamp-1">Vector Runner</h2>
+<div class="flex items-center justify-between mt-1">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-tertiary-container text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-xs font-semibold text-on-surface">4.6</span>
+</div>
+<span class="text-[11px] font-medium text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded-full">Mystery</span>
+</div>
+</div>
+</article>
+</div>
+</main>
+<!-- 4. iOS Bottom Navigation Bar -->
+<nav class="fixed bottom-0 left-0 right-0 z-50 max-w-md mx-auto px-3 pb-safe pointer-events-none">
+<div class="pointer-events-auto bg-surface/85 backdrop-blur-md shadow-md rounded-2xl px-2 py-2 flex items-center justify-around">
+<a class="flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]">home</span>
+<span class="text-[11px] font-medium font-label">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-0.5 px-3.5 py-1.5 rounded-xl bg-primary-container text-on-primary-container active:scale-95 transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">explore</span>
+<span class="text-[11px] font-semibold font-label">Explore</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]">bookmarks</span>
+<span class="text-[11px] font-medium font-label">Library</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]">history</span>
+<span class="text-[11px] font-medium font-label">History</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]">person</span>
+<span class="text-[11px] font-medium font-label">Profile</span>
+</a>
+</div>
+</nav>
+</div>
+<script>
+    const searchInput = document.getElementById('search-input');
+    const clearBtn = document.getElementById('clear-search-btn');
+    const recentChips = document.querySelectorAll('.recent-chip');
+    const genrePills = document.querySelectorAll('.genre-pill');
+    const statusPills = document.querySelectorAll('.status-pill');
+    const sortBtn = document.getElementById('sort-btn');
+    const sortLabel = document.getElementById('sort-label');
+    const sortOptions = ['Popular', 'Latest', 'Top Rated'];
+    let sortIndex = 0;
+
+    function toggleClearButton() {
+      if (searchInput.value.trim().length > 0) {
+        clearBtn.classList.remove('hidden');
+        clearBtn.classList.add('flex');
+      } else {
+        clearBtn.classList.add('hidden');
+        clearBtn.classList.remove('flex');
+      }
+    }
+
+    searchInput.addEventListener('input', toggleClearButton);
+
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      toggleClearButton();
+      searchInput.focus();
+    });
+
+    recentChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        searchInput.value = chip.textContent.trim();
+        toggleClearButton();
+      });
+    });
+
+    genrePills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        genrePills.forEach(p => {
+          p.classList.remove('bg-primary-container', 'text-on-primary-container', 'font-semibold', 'shadow-sm');
+          p.classList.add('bg-surface-container-lowest', 'text-on-surface-variant', 'font-medium');
+        });
+        pill.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant', 'font-medium');
+        pill.classList.add('bg-primary-container', 'text-on-primary-container', 'font-semibold', 'shadow-sm');
+      });
+    });
+
+    statusPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        statusPills.forEach(p => {
+          p.classList.remove('bg-surface-container-lowest', 'text-on-surface', 'font-semibold', 'shadow-sm');
+          p.classList.add('text-on-surface-variant', 'font-medium');
+        });
+        pill.classList.remove('text-on-surface-variant', 'font-medium');
+        pill.classList.add('bg-surface-container-lowest', 'text-on-surface', 'font-semibold', 'shadow-sm');
+      });
+    });
+
+    sortBtn.addEventListener('click', () => {
+      sortIndex = (sortIndex + 1) % sortOptions.length;
+      sortLabel.textContent = sortOptions[sortIndex];
+    });
+  </script>
+</body></html>
