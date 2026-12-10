@@ -1,94 +1,475 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as WebBrowser from 'expo-web-browser';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 
+import { ChapterPickerModal } from '@/components/reader/chapter-picker-modal';
+import { ReaderPageImage } from '@/components/reader/reader-page-image';
+import { ReaderSettingsPopover } from '@/components/reader/reader-settings-popover';
+import { ReaderBottomToolbar, ReaderTopToolbar } from '@/components/reader/reader-toolbars';
 import { FontFamilies, Radius } from '@/constants/theme';
+import { useAuth } from '@/context/auth-context';
+import { useLibrary } from '@/context/library-context';
 import { useTheme } from '@/hooks/use-theme';
+import { fetchChapterPages, fetchMangaChapters } from '@/services/mangadex';
+import type { ChapterItem } from '@/types/manga';
 
-export default function ReaderPlaceholderScreen() {
-  const { chapterId, comicTitle, chapterLabel } = useLocalSearchParams<{
+function formatChapterShort(ch: ChapterItem): string {
+  const num = ch.chapter ? `Ch. ${ch.chapter}` : 'Oneshot';
+  return ch.title ? `${num}: ${ch.title}` : num;
+}
+
+export default function ComicReaderScreen() {
+  const {
+    chapterId: initialChapterId,
+    comicId,
+    comicTitle,
+    chapterLabel: initialChapterLabel,
+    language,
+  } = useLocalSearchParams<{
     chapterId: string;
+    comicId?: string;
     comicTitle?: string;
     chapterLabel?: string;
+    language?: string;
   }>();
+
   const colors = useTheme();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { profile, updateProfile } = useAuth();
+  const { markChapterRead } = useLibrary();
+
+  const [activeChapterId, setActiveChapterId] = useState(initialChapterId ?? '');
+  const [activeChapterLabel, setActiveChapterLabel] = useState(
+    initialChapterLabel ?? 'Chapter'
+  );
+  const [pages, setPages] = useState<string[]>([]);
+  const [chapters, setChapters] = useState<ChapterItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const [toolbarsVisible, setToolbarsVisible] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [chapterModalOpen, setChapterModalOpen] = useState(false);
+  const [pickerSortOrder, setPickerSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [quality, setQuality] = useState<'dataSaver' | 'data'>('dataSaver');
+
+  const readerMode = profile.readerMode;
+  const tapToHide = profile.autoHideToolbar;
+
+  const listRef = useRef<FlatList<string>>(null);
+  const pageHeightsRef = useRef<number[]>([]);
+  const canvasWidth = Math.min(windowWidth, 680);
+  const defaultPageHeight = Math.round(canvasWidth / 0.7);
+
+  useEffect(() => {
+    if (!activeChapterId) return;
+    let active = true;
+    pageHeightsRef.current = [];
+
+    fetchChapterPages(activeChapterId, quality)
+      .then((res) => {
+        if (!active) return;
+        setPages(res.pages);
+        setCurrentPage(1);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : 'Không thể tải trang truyện');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activeChapterId, quality]);
+
+  const effectiveLang = language && language !== 'all' ? language : 'en';
+
+  useEffect(() => {
+    if (!comicId) return;
+    let active = true;
+
+    fetchMangaChapters(comicId, {
+      order: 'asc',
+      limit: 500,
+      offset: 0,
+      languages: [effectiveLang],
+    })
+      .then((res) => {
+        if (active) setChapters(res.chapters);
+      })
+      .catch(() => {
+        // Optional chapter list; ignore silent failure
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [comicId, effectiveLang]);
+
+  const activeIndex = useMemo(
+    () => chapters.findIndex((c) => c.id === activeChapterId),
+    [chapters, activeChapterId]
+  );
+  const prevChapter = activeIndex > 0 ? chapters[activeIndex - 1] : null;
+  const nextChapter =
+    activeIndex >= 0 && activeIndex < chapters.length - 1 ? chapters[activeIndex + 1] : null;
+
+  const displayedPickerChapters = useMemo(
+    () => (pickerSortOrder === 'asc' ? chapters : [...chapters].reverse()),
+    [chapters, pickerSortOrder]
+  );
+
+  const switchToChapter = useCallback(
+    async (target: ChapterItem) => {
+      setChapterModalOpen(false);
+      setSettingsOpen(false);
+
+      if (target.externalUrl) {
+        await WebBrowser.openBrowserAsync(target.externalUrl);
+        return;
+      }
+
+      const label = target.chapter ? `Ch. ${target.chapter}` : 'Oneshot';
+      if (comicId) {
+        markChapterRead(comicId, target.id, label, { mangaTitle: comicTitle });
+      }
+      setLoading(true);
+      setPages([]);
+      setCurrentPage(1);
+      setActiveChapterId(target.id);
+      setActiveChapterLabel(formatChapterShort(target));
+      listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    },
+    [comicId, comicTitle, markChapterRead]
+  );
+
+  const handleToggleBars = useCallback(() => {
+    if (!tapToHide) return;
+    setSettingsOpen(false);
+    setToolbarsVisible((prev) => !prev);
+  }, [tapToHide]);
+
+  const handleSeekPage = useCallback(
+    (pageNum: number) => {
+      const idx = Math.max(0, Math.min(pages.length - 1, pageNum - 1));
+      setCurrentPage(idx + 1);
+      if (readerMode === 'manga') {
+        listRef.current?.scrollToOffset({ offset: idx * windowWidth, animated: true });
+      } else {
+        listRef.current?.scrollToIndex({ index: idx, animated: true });
+      }
+    },
+    [pages.length, readerMode, windowWidth]
+  );
+
+  const handleHorizontalScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (pages.length === 0 || windowWidth <= 0) return;
+      const idx = Math.round(e.nativeEvent.contentOffset.x / windowWidth);
+      const clamped = Math.max(1, Math.min(pages.length, idx + 1));
+      setCurrentPage(clamped);
+    },
+    [pages.length, windowWidth]
+  );
+
+  const handleScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (pages.length === 0) return;
+      const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+      if (contentOffset.y <= 10) {
+        setCurrentPage(1);
+        return;
+      }
+      if (contentOffset.y + layoutMeasurement.height >= contentSize.height - 60) {
+        setCurrentPage(pages.length);
+        return;
+      }
+      const anchorY = contentOffset.y + layoutMeasurement.height * 0.35;
+      let acc = 0;
+      for (let i = 0; i < pages.length; i += 1) {
+        acc += pageHeightsRef.current[i] ?? defaultPageHeight;
+        if (acc >= anchorY) {
+          setCurrentPage(i + 1);
+          return;
+        }
+      }
+      setCurrentPage(pages.length);
+    },
+    [defaultPageHeight, pages.length]
+  );
 
   return (
-    <View
-      style={[
-        styles.container,
-        {
-          backgroundColor: colors.background,
-          paddingTop: Math.max(insets.top, 16),
-          paddingBottom: Math.max(insets.bottom, 20),
-        },
-      ]}>
-      <Pressable
-        onPress={() => router.back()}
-        style={({ pressed }) => [
-          styles.backBtn,
-          { backgroundColor: colors.card, borderColor: colors.border },
-          pressed && styles.pressed,
-        ]}>
-        <MaterialIcons name="arrow-back-ios-new" size={18} color={colors.text} />
-      </Pressable>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <ReaderTopToolbar
+        visible={toolbarsVisible}
+        comicTitle={comicTitle ?? 'MangaApp Reader'}
+        chapterLabel={activeChapterLabel}
+        onPressBack={() => router.back()}
+        onPressChapters={() => {
+          setSettingsOpen(false);
+          setChapterModalOpen(true);
+        }}
+        onPressSettings={() => setSettingsOpen((prev) => !prev)}
+      />
 
-      <View style={styles.center}>
-        <Text style={[styles.title, { color: colors.text }]}>
-          {comicTitle ?? 'Comic Reader'}
-        </Text>
-        <Text style={[styles.subtitle, { color: colors.primary }]}>
-          {chapterLabel ?? `Chapter ${chapterId}`}
-        </Text>
-        <Text style={[styles.note, { color: colors.textSecondary }]}>
-          Trình đọc truyện (Comic Reader) với nền đọc solid, chuyển chương và tải trang từ MangaDex
-          sẽ được triển khai ở Milestone 3.
-        </Text>
-      </View>
+      <ReaderSettingsPopover
+        visible={toolbarsVisible && settingsOpen}
+        readerMode={readerMode}
+        quality={quality}
+        tapToHide={tapToHide}
+        onToggleReaderMode={() => {
+          void updateProfile({
+            readerMode: readerMode === 'webtoon' ? 'manga' : 'webtoon',
+          });
+        }}
+        onToggleQuality={() => {
+          setLoading(true);
+          setQuality((q) => (q === 'dataSaver' ? 'data' : 'dataSaver'));
+        }}
+        onToggleTapToHide={() => {
+          void updateProfile({ autoHideToolbar: !tapToHide });
+        }}
+        onClose={() => setSettingsOpen(false)}
+      />
+
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.primaryContainer} />
+          <Text style={[styles.statusText, { color: colors.textSecondary }]}>
+            Đang tải trang truyện...
+          </Text>
+        </View>
+      ) : error ? (
+        <View style={styles.center}>
+          <Text style={[styles.statusText, { color: colors.textSecondary }]}>{error}</Text>
+          <Pressable
+            onPress={() => {
+              setLoading(true);
+              setError(null);
+            }}
+            style={[styles.retryBtn, { backgroundColor: colors.primaryContainer }]}>
+            <Text style={[styles.retryText, { color: colors.onPrimaryContainer }]}>Thử lại</Text>
+          </Pressable>
+        </View>
+      ) : pages.length === 0 ? (
+        <View style={styles.center}>
+          <Text style={[styles.statusText, { color: colors.textSecondary }]}>
+            Chương này không có trang ảnh trên MangaDex.
+          </Text>
+        </View>
+      ) : readerMode === 'manga' ? (
+        <View style={styles.mangaStage}>
+          <FlatList
+            key="manga"
+            ref={listRef}
+            data={pages}
+            horizontal
+            pagingEnabled
+            keyExtractor={(item, idx) => `${activeChapterId}-${idx}-${item}`}
+            showsHorizontalScrollIndicator={false}
+            getItemLayout={(_, index) => ({
+              length: windowWidth,
+              offset: windowWidth * index,
+              index,
+            })}
+            onScroll={handleHorizontalScroll}
+            onMomentumScrollEnd={handleHorizontalScroll}
+            scrollEventThrottle={60}
+            renderItem={({ item, index }) => (
+              <ReaderPageImage
+                uri={item}
+                pageNumber={index + 1}
+                width={windowWidth}
+                mode="manga"
+                viewportHeight={windowHeight}
+                onPressPage={handleToggleBars}
+              />
+            )}
+          />
+          {toolbarsVisible && currentPage > 1 ? (
+            <Pressable
+              accessibilityLabel="Previous Page"
+              onPress={() => handleSeekPage(currentPage - 1)}
+              style={[styles.pageNavBtn, styles.pageNavLeft, { backgroundColor: colors.card }]}>
+              <MaterialIcons name="chevron-left" size={24} color={colors.text} />
+            </Pressable>
+          ) : null}
+          {toolbarsVisible && currentPage < pages.length ? (
+            <Pressable
+              accessibilityLabel="Next Page"
+              onPress={() => handleSeekPage(currentPage + 1)}
+              style={[styles.pageNavBtn, styles.pageNavRight, { backgroundColor: colors.card }]}>
+              <MaterialIcons name="chevron-right" size={24} color={colors.text} />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : (
+        <FlatList
+          key="webtoon"
+          ref={listRef}
+          data={pages}
+          keyExtractor={(item, idx) => `${activeChapterId}-${idx}-${item}`}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.listContent}
+          onScroll={handleScroll}
+          scrollEventThrottle={100}
+          onScrollToIndexFailed={(info) => {
+            listRef.current?.scrollToOffset({
+              offset: info.averageItemLength * info.index,
+              animated: false,
+            });
+            setTimeout(() => {
+              listRef.current?.scrollToIndex({ index: info.index, animated: true });
+            }, 80);
+          }}
+          renderItem={({ item, index }) => (
+            <ReaderPageImage
+              uri={item}
+              pageNumber={index + 1}
+              width={canvasWidth}
+              onPressPage={handleToggleBars}
+              onHeightChange={(h) => {
+                pageHeightsRef.current[index] = h;
+              }}
+            />
+          )}
+          ListFooterComponent={
+            nextChapter ? (
+              <View style={styles.footer}>
+                <Pressable
+                  onPress={() => switchToChapter(nextChapter)}
+                  style={[styles.nextBtn, { backgroundColor: colors.primaryContainer }]}>
+                  <Text style={[styles.nextBtnText, { color: colors.onPrimaryContainer }]}>
+                    Next: {formatChapterShort(nextChapter)}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : (
+              <View style={styles.footerSpacer} />
+            )
+          }
+        />
+      )}
+
+      <ReaderBottomToolbar
+        visible={toolbarsVisible}
+        currentPage={currentPage}
+        totalPages={pages.length}
+        hasPrev={Boolean(prevChapter)}
+        hasNext={Boolean(nextChapter)}
+        onPressPrev={() => {
+          if (prevChapter) switchToChapter(prevChapter);
+        }}
+        onPressNext={() => {
+          if (nextChapter) switchToChapter(nextChapter);
+        }}
+        onSeekPage={handleSeekPage}
+      />
+
+      <ChapterPickerModal
+        visible={chapterModalOpen}
+        chapters={displayedPickerChapters}
+        activeChapterId={activeChapterId}
+        languageLabel={effectiveLang.toUpperCase()}
+        sortOrder={pickerSortOrder}
+        onToggleSort={() => setPickerSortOrder((o) => (o === 'asc' ? 'desc' : 'asc'))}
+        onSelectChapter={switchToChapter}
+        onClose={() => setChapterModalOpen(false)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    paddingHorizontal: 16,
-  },
-  backBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
-    justifyContent: 'center',
+  },
+  listContent: {
+    alignItems: 'center',
+    paddingBottom: 96,
   },
   center: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    padding: 24,
+    gap: 12,
+  },
+  statusText: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  retryBtn: {
+    minHeight: 44,
     paddingHorizontal: 20,
-    gap: 8,
+    borderRadius: Radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  title: {
-    fontFamily: FontFamilies.bold,
-    fontSize: 20,
-    textAlign: 'center',
-  },
-  subtitle: {
+  retryText: {
     fontFamily: FontFamilies.semibold,
-    fontSize: 15,
+    fontSize: 14,
   },
-  note: {
-    fontFamily: FontFamilies.regular,
-    fontSize: 13,
-    lineHeight: 20,
-    textAlign: 'center',
-    marginTop: 6,
+  footer: {
+    paddingVertical: 28,
+    paddingHorizontal: 16,
+    width: '100%',
+    alignItems: 'center',
   },
-  pressed: {
-    opacity: 0.75,
+  nextBtn: {
+    minHeight: 48,
+    paddingHorizontal: 22,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nextBtnText: {
+    fontFamily: FontFamilies.bold,
+    fontSize: 14,
+  },
+  footerSpacer: {
+    height: 40,
+  },
+  mangaStage: {
+    flex: 1,
+    width: '100%',
+    position: 'relative',
+  },
+  pageNavBtn: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: -22,
+    width: 44,
+    height: 44,
+    borderRadius: Radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    opacity: 0.85,
+  },
+  pageNavLeft: {
+    left: 12,
+  },
+  pageNavRight: {
+    right: 12,
   },
 });

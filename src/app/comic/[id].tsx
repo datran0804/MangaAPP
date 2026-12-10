@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -21,7 +21,11 @@ import { DetailSkeleton } from '@/components/comic/detail-skeleton';
 import { FontFamilies, Radius } from '@/constants/theme';
 import { useLibrary } from '@/context/library-context';
 import { useTheme } from '@/hooks/use-theme';
-import { fetchMangaById, fetchMangaChapters } from '@/services/mangadex';
+import {
+  fetchMangaById,
+  fetchMangaChapters,
+  getLocalizedMangaContent,
+} from '@/services/mangadex';
 import type { ChapterItem, MangaItem } from '@/types/manga';
 
 const CHAPTER_PAGE_SIZE = 30;
@@ -54,6 +58,7 @@ export default function ComicDetailScreen() {
   const [totalChapters, setTotalChapters] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [order, setOrder] = useState<'desc' | 'asc'>('desc');
+  const [selectedLang, setSelectedLang] = useState<string>('en');
   const [loading, setLoading] = useState(true);
   const [loadingChapters, setLoadingChapters] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -65,13 +70,25 @@ export default function ComicDetailScreen() {
     if (!id) return;
     let active = true;
 
-    Promise.all([
-      fetchMangaById(id),
-      fetchMangaChapters(id, { order: 'desc', limit: CHAPTER_PAGE_SIZE, offset: 0 }),
-    ])
-      .then(([mangaData, chapterData]) => {
+    fetchMangaById(id)
+      .then(async (mangaData) => {
         if (!active) return;
+        const langs = mangaData.availableLanguages;
+        const initialLang = langs.includes('en')
+          ? 'en'
+          : langs.includes('vi')
+            ? 'vi'
+            : 'all';
         setManga(mangaData);
+        setSelectedLang(initialLang);
+
+        const chapterData = await fetchMangaChapters(id, {
+          order: 'desc',
+          limit: CHAPTER_PAGE_SIZE,
+          offset: 0,
+          languages: initialLang === 'all' ? [] : [initialLang],
+        });
+        if (!active) return;
         setChapters(chapterData.chapters);
         setTotalChapters(chapterData.total);
         setHasMore(chapterData.hasMore);
@@ -100,6 +117,7 @@ export default function ComicDetailScreen() {
         order: nextOrder,
         limit: CHAPTER_PAGE_SIZE,
         offset: 0,
+        languages: selectedLang === 'all' ? [] : [selectedLang],
       });
       setChapters(res.chapters);
       setTotalChapters(res.total);
@@ -107,7 +125,30 @@ export default function ComicDetailScreen() {
     } finally {
       setLoadingChapters(false);
     }
-  }, [id, loadingChapters, order]);
+  }, [id, loadingChapters, order, selectedLang]);
+
+  const handleSelectLanguage = useCallback(
+    async (lang: string) => {
+      if (!id || loadingChapters || lang === selectedLang) return;
+      setSelectedLang(lang);
+      setSynopsisExpanded(false);
+      setLoadingChapters(true);
+      try {
+        const res = await fetchMangaChapters(id, {
+          order,
+          limit: CHAPTER_PAGE_SIZE,
+          offset: 0,
+          languages: lang === 'all' ? [] : [lang],
+        });
+        setChapters(res.chapters);
+        setTotalChapters(res.total);
+        setHasMore(res.hasMore);
+      } finally {
+        setLoadingChapters(false);
+      }
+    },
+    [id, loadingChapters, order, selectedLang]
+  );
 
   const handleLoadMore = useCallback(async () => {
     if (!id || loadingMore || !hasMore) return;
@@ -117,6 +158,7 @@ export default function ComicDetailScreen() {
         order,
         limit: CHAPTER_PAGE_SIZE,
         offset: chapters.length,
+        languages: selectedLang === 'all' ? [] : [selectedLang],
       });
       setChapters((prev) => [...prev, ...res.chapters]);
       setTotalChapters(res.total);
@@ -124,16 +166,36 @@ export default function ComicDetailScreen() {
     } finally {
       setLoadingMore(false);
     }
-  }, [chapters.length, hasMore, id, loadingMore, order]);
+  }, [chapters.length, hasMore, id, loadingMore, order, selectedLang]);
+
+  const localizedContent = useMemo(
+    () => (manga ? getLocalizedMangaContent(manga, selectedLang) : null),
+    [manga, selectedLang]
+  );
+  const displayTitle = localizedContent?.title ?? manga?.title ?? '';
+  const displayAltTitle = localizedContent?.altTitle ?? manga?.altTitle ?? null;
+  const displayDescription = localizedContent?.description ?? manga?.description ?? '';
+  const hasLocalizedDescription = localizedContent?.hasLocalizedDescription ?? true;
 
   const openChapter = useCallback(
     async (chapter: ChapterItem) => {
       if (!manga) return;
       const label = getChapterShortLabel(chapter);
-      markChapterRead(manga.id, chapter.id, label);
+      markChapterRead(manga.id, chapter.id, label, {
+        mangaTitle: displayTitle,
+        coverUrl: manga.coverUrl,
+        genres: manga.genres,
+      });
 
       if (chapter.externalUrl) {
-        await WebBrowser.openBrowserAsync(chapter.externalUrl);
+        try {
+          const parsedExternal = new URL(chapter.externalUrl);
+          if (parsedExternal.protocol === 'https:' || parsedExternal.protocol === 'http:') {
+            await WebBrowser.openBrowserAsync(parsedExternal.toString());
+          }
+        } catch {
+          // Ignore malformed external URLs
+        }
         return;
       }
 
@@ -142,12 +204,13 @@ export default function ComicDetailScreen() {
         params: {
           chapterId: chapter.id,
           comicId: manga.id,
-          comicTitle: manga.title,
+          comicTitle: displayTitle,
           chapterLabel: label,
+          language: selectedLang === 'all' ? chapter.translatedLanguage : selectedLang,
         },
       } as never);
     },
-    [manga, markChapterRead, router]
+    [displayTitle, manga, markChapterRead, router, selectedLang]
   );
 
   const handleShare = useCallback(async () => {
@@ -255,12 +318,12 @@ export default function ComicDetailScreen() {
                 </View>
 
                 <Text numberOfLines={3} style={[styles.title, { color: colors.text }]}>
-                  {manga.title}
+                  {displayTitle}
                 </Text>
 
-                {manga.altTitle ? (
+                {displayAltTitle ? (
                   <Text numberOfLines={1} style={[styles.altTitle, { color: colors.textSecondary }]}>
-                    {manga.altTitle}
+                    {displayAltTitle}
                   </Text>
                 ) : null}
 
@@ -297,12 +360,17 @@ export default function ComicDetailScreen() {
               </View>
 
               <View style={[styles.synopsisCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                {selectedLang !== 'all' && !hasLocalizedDescription && displayDescription ? (
+                  <Text style={[styles.synopsisHint, { color: colors.textMuted }]}>
+                    Chưa có mô tả tiếng {selectedLang.toUpperCase()} trên MangaDex · Hiển thị bản mặc định
+                  </Text>
+                ) : null}
                 <Text
                   numberOfLines={synopsisExpanded ? undefined : 3}
                   style={[styles.synopsisText, { color: colors.textSecondary }]}>
-                  {manga.description || 'No synopsis available for this series.'}
+                  {displayDescription || 'No synopsis available for this series.'}
                 </Text>
-                {manga.description.length > 120 ? (
+                {displayDescription.length > 120 ? (
                   <Pressable
                     onPress={() => setSynopsisExpanded((prev) => !prev)}
                     hitSlop={8}
@@ -380,6 +448,46 @@ export default function ComicDetailScreen() {
                   </Text>
                 </Pressable>
               </View>
+
+              {manga.availableLanguages.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.langRow}>
+                  {['all', ...manga.availableLanguages].map((lang) => {
+                    const active = selectedLang === lang;
+                    return (
+                      <Pressable
+                        key={lang}
+                        onPress={() => handleSelectLanguage(lang)}
+                        style={({ pressed }) => [
+                          styles.langChip,
+                          {
+                            backgroundColor: active
+                              ? colors.primaryContainer
+                              : colors.surfaceLow,
+                          },
+                          pressed && styles.pressed,
+                        ]}>
+                        <Text
+                          style={[
+                            styles.langChipText,
+                            {
+                              color: active
+                                ? colors.onPrimaryContainer
+                                : colors.textSecondary,
+                              fontFamily: active
+                                ? FontFamilies.bold
+                                : FontFamilies.semibold,
+                            },
+                          ]}>
+                          {lang === 'all' ? 'All' : lang.toUpperCase()}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              ) : null}
 
               {loadingChapters ? (
                 <View style={styles.loadingChapters}>
@@ -556,6 +664,11 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     padding: 16,
   },
+  synopsisHint: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 11,
+    marginBottom: 6,
+  },
   synopsisText: {
     fontFamily: FontFamilies.regular,
     fontSize: 13,
@@ -618,6 +731,19 @@ const styles = StyleSheet.create({
   },
   sortText: {
     fontFamily: FontFamilies.semibold,
+    fontSize: 12,
+  },
+  langRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingVertical: 2,
+  },
+  langChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: Radius.full,
+  },
+  langChipText: {
     fontSize: 12,
   },
   loadingChapters: {

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -12,21 +12,23 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ContinueReadingCard } from '@/components/home/continue-reading-card';
+import { HeroBannerCarousel } from '@/components/home/hero-banner-carousel';
 import { HomeHeader } from '@/components/home/home-header';
 import { HomeSkeleton } from '@/components/home/home-skeleton';
 import { RecentlyUpdatedCard } from '@/components/home/recently-updated-card';
 import { SectionHeader } from '@/components/home/section-header';
-import { SpotlightCard } from '@/components/home/spotlight-card';
 import { TrendingCard } from '@/components/home/trending-card';
 import { FontFamilies, Radius } from '@/constants/theme';
+import { useLibrary } from '@/context/library-context';
 import { useTheme } from '@/hooks/use-theme';
 import { fetchHomeFeed } from '@/services/mangadex';
-import type { HomeFeedData, MangaItem } from '@/types/manga';
+import type { ContinueReadingItem, HomeFeedData, MangaItem } from '@/types/manga';
 
 export default function HomeScreen() {
   const colors = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { readingProgress, bookmarkedManga } = useLibrary();
 
   const [feed, setFeed] = useState<HomeFeedData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -84,6 +86,38 @@ export default function HomeScreen() {
     [router]
   );
 
+  const continueReadingItems = useMemo<
+    (ContinueReadingItem & { lastReadChapterId: string })[]
+  >(() => {
+    return Object.entries(readingProgress)
+      .sort((a, b) => (b[1].updatedAt ?? '').localeCompare(a[1].updatedAt ?? ''))
+      .slice(0, 6)
+      .map(([mangaId, entry]) => {
+        const bm = bookmarkedManga[mangaId];
+        return {
+          id: mangaId,
+          title: entry.mangaTitle || bm?.title || 'Untitled Manga',
+          altTitle: bm?.altTitle ?? null,
+          description: bm?.description ?? '',
+          coverUrl: entry.coverUrl || bm?.coverUrl || '',
+          thumbUrl: entry.coverUrl || bm?.thumbUrl || bm?.coverUrl || '',
+          primaryGenre: entry.genres?.[0] ?? bm?.primaryGenre ?? 'Manga',
+          genres: entry.genres ?? bm?.genres ?? ['Manga'],
+          status: bm?.status ?? 'ongoing',
+          year: bm?.year ?? null,
+          lastChapter: bm?.lastChapter ?? null,
+          author: bm?.author ?? 'Unknown',
+          rating: bm?.rating ?? null,
+          follows: bm?.follows ?? null,
+          availableLanguages: bm?.availableLanguages ?? [],
+          updatedAt: entry.updatedAt ?? '',
+          currentChapter: entry.lastReadChapterLabel,
+          progress: Math.min(1, Math.max(0.15, entry.readChapterIds.length / 20)),
+          lastReadChapterId: entry.lastReadChapterId,
+        };
+      });
+  }, [bookmarkedManga, readingProgress]);
+
   const recentlyUpdatedRows: MangaItem[][] = [];
   if (feed?.recentlyUpdated) {
     for (let i = 0; i < feed.recentlyUpdated.length; i += 2) {
@@ -111,7 +145,6 @@ export default function HomeScreen() {
           />
         }>
         <HomeHeader
-          onPressSearch={() => router.push('/explore')}
           onPressProfile={() => router.push('/profile' as never)}
         />
 
@@ -133,11 +166,11 @@ export default function HomeScreen() {
           </View>
         ) : feed ? (
           <>
-            {feed.spotlight ? (
-              <SpotlightCard item={feed.spotlight} onPress={() => openComic(feed.spotlight!.id)} />
+            {feed.spotlights.length > 0 ? (
+              <HeroBannerCarousel items={feed.spotlights} onPressItem={openComic} />
             ) : null}
 
-            {feed.continueReading.length > 0 ? (
+            {continueReadingItems.length > 0 ? (
               <View>
                 <SectionHeader
                   title="Continue Reading"
@@ -146,13 +179,26 @@ export default function HomeScreen() {
                 />
                 <FlatList
                   horizontal
-                  data={feed.continueReading}
+                  data={continueReadingItems}
                   keyExtractor={(item) => item.id}
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.horizontalList}
                   style={styles.bleedList}
                   renderItem={({ item }) => (
-                    <ContinueReadingCard item={item} onPress={() => openComic(item.id)} />
+                    <ContinueReadingCard
+                      item={item}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/reader/[chapterId]' as never,
+                          params: {
+                            chapterId: item.lastReadChapterId,
+                            comicId: item.id,
+                            comicTitle: item.title,
+                            chapterLabel: item.currentChapter,
+                          },
+                        } as never)
+                      }
+                    />
                   )}
                 />
               </View>
@@ -163,7 +209,7 @@ export default function HomeScreen() {
                 <SectionHeader
                   title="Trending Now"
                   actionLabel="View chart"
-                  onPressAction={() => router.push('/explore')}
+                  onPressAction={() => router.push('/trending' as never)}
                 />
                 <FlatList
                   horizontal
@@ -181,11 +227,7 @@ export default function HomeScreen() {
 
             {recentlyUpdatedRows.length > 0 ? (
               <View>
-                <SectionHeader
-                  title="Recently Updated"
-                  actionLabel="More"
-                  onPressAction={() => router.push('/explore')}
-                />
+                <SectionHeader title="Recently Updated" />
                 <View style={styles.grid}>
                   {recentlyUpdatedRows.map((pair, rowIndex) => (
                     <View key={rowIndex} style={styles.gridRow}>

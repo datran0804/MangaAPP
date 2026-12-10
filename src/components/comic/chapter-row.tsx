@@ -1,8 +1,8 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { Platform, Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FontFamilies, Radius } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { useResolvedColorScheme, useTheme } from '@/hooks/use-theme';
 import type { ChapterItem } from '@/types/manga';
 
 interface ChapterRowProps {
@@ -25,7 +25,7 @@ function formatPublishDate(iso: string): string {
 
 export function ChapterRow({ chapter, isLastRead, isRead, onPress }: ChapterRowProps) {
   const colors = useTheme();
-  const scheme = useColorScheme();
+  const scheme = useResolvedColorScheme();
   const isDark = scheme === 'dark';
 
   const rowBg = isLastRead

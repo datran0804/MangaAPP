@@ -3,9 +3,14 @@ import { Platform } from 'react-native';
 import type {
   ChapterFeedResponse,
   ChapterItem,
+  ChapterPagesResponse,
   ContinueReadingItem,
+  ExploreSortKey,
+  ExploreStatusKey,
+  GenreTag,
   HomeFeedData,
   MangaItem,
+  MangaSearchResponse,
 } from '@/types/manga';
 
 const MANGADEX_API = Platform.OS === 'web' ? '/api/mangadex' : 'https://api.mangadex.org';
@@ -39,6 +44,7 @@ interface MangaDexMangaRaw {
     year?: number | null;
     lastChapter?: string | null;
     tags?: MangaDexTag[];
+    availableTranslatedLanguages?: string[];
     updatedAt?: string;
   };
   relationships?: MangaDexRelationship[];
@@ -61,10 +67,20 @@ interface MangaDexChapterRaw {
 
 interface MangaDexListResponse {
   data: MangaDexMangaRaw[];
+  total?: number;
 }
 
 interface MangaDexDetailResponse {
   data: MangaDexMangaRaw;
+}
+
+interface MangaDexAtHomeResponse {
+  baseUrl?: string;
+  chapter?: {
+    hash?: string;
+    data?: string[];
+    dataSaver?: string[];
+  };
 }
 
 interface MangaDexChapterFeedRawResponse {
@@ -122,15 +138,89 @@ function getAltTitle(
   return null;
 }
 
+function cleanDescriptionText(raw: string): string {
+  return raw
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function getCleanDescription(attributes: MangaDexMangaRaw['attributes']): string {
   const raw =
     attributes.description?.en ??
     Object.values(attributes.description ?? {}).find((v) => Boolean(v)) ??
     '';
-  return raw
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return cleanDescriptionText(raw);
+}
+
+function getLocalizedTitles(attributes: MangaDexMangaRaw['attributes']): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const alt of attributes.altTitles ?? []) {
+    for (const [lang, val] of Object.entries(alt)) {
+      const key = lang.toLowerCase();
+      if (val && !result[key]) {
+        result[key] = val.trim();
+      }
+    }
+  }
+  for (const [lang, val] of Object.entries(attributes.title ?? {})) {
+    const key = lang.toLowerCase();
+    if (val) {
+      result[key] = val.trim();
+    }
+  }
+  return result;
+}
+
+function getLocalizedDescriptions(
+  attributes: MangaDexMangaRaw['attributes']
+): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [lang, val] of Object.entries(attributes.description ?? {})) {
+    if (!val) continue;
+    const cleaned = cleanDescriptionText(val);
+    if (cleaned) {
+      result[lang.toLowerCase()] = cleaned;
+    }
+  }
+  return result;
+}
+
+export function getLocalizedMangaContent(
+  manga: MangaItem,
+  lang: string
+): {
+  title: string;
+  altTitle: string | null;
+  description: string;
+  hasLocalizedDescription: boolean;
+} {
+  if (!lang || lang === 'all') {
+    return {
+      title: manga.title,
+      altTitle: manga.altTitle,
+      description: manga.description,
+      hasLocalizedDescription: true,
+    };
+  }
+
+  const normalized = lang.toLowerCase();
+  const base = normalized.split('-')[0];
+
+  const localizedTitle =
+    manga.titlesByLang?.[normalized] ?? manga.titlesByLang?.[base] ?? undefined;
+  const localizedDesc =
+    manga.descriptionsByLang?.[normalized] ?? manga.descriptionsByLang?.[base] ?? undefined;
+
+  const title = localizedTitle || manga.title;
+  const altTitle = title !== manga.title ? manga.title : manga.altTitle;
+
+  return {
+    title,
+    altTitle,
+    description: localizedDesc || manga.description,
+    hasLocalizedDescription: Boolean(localizedDesc),
+  };
 }
 
 function getCoverUrls(mangaId: string, relationships: MangaDexRelationship[] = []) {
@@ -165,6 +255,20 @@ function getAuthorName(relationships: MangaDexRelationship[] = []): string {
   return author?.attributes?.name ?? 'Unknown';
 }
 
+function getAvailableLanguages(attributes: MangaDexMangaRaw['attributes']): string[] {
+  const raw = attributes.availableTranslatedLanguages ?? [];
+  const unique = Array.from(new Set(raw.filter(Boolean)));
+  const priority = ['vi', 'en'];
+  return unique.sort((a, b) => {
+    const ia = priority.indexOf(a);
+    const ib = priority.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b);
+  });
+}
+
 function mapManga(raw: MangaDexMangaRaw, stats?: MangaStats): MangaItem {
   const { coverUrl, thumbUrl } = getCoverUrls(raw.id, raw.relationships);
   const genres = getGenres(raw.attributes);
@@ -184,6 +288,9 @@ function mapManga(raw: MangaDexMangaRaw, stats?: MangaStats): MangaItem {
     author: getAuthorName(raw.relationships),
     rating: stats?.rating ?? null,
     follows: stats?.follows ?? null,
+    availableLanguages: getAvailableLanguages(raw.attributes),
+    titlesByLang: getLocalizedTitles(raw.attributes),
+    descriptionsByLang: getLocalizedDescriptions(raw.attributes),
     updatedAt: raw.attributes.updatedAt ?? new Date().toISOString(),
   };
 }
@@ -201,6 +308,12 @@ function mapChapter(raw: MangaDexChapterRaw): ChapterItem {
     scanlationGroup: groupRel?.attributes?.name ?? null,
     externalUrl: raw.attributes.externalUrl ?? null,
   };
+}
+
+function buildQuery(pairs: [string, string | number][]): string {
+  return pairs
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+    .join('&');
 }
 
 async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
@@ -222,7 +335,7 @@ export async function fetchMangaStatistics(
   signal?: AbortSignal
 ): Promise<Record<string, MangaStats>> {
   if (ids.length === 0) return {};
-  const qs = ids.map((id) => `manga[]=${encodeURIComponent(id)}`).join('&');
+  const qs = buildQuery(ids.map((id) => ['manga[]', id]));
   try {
     const json = await fetchJson<MangaDexStatsResponse>(
       `${MANGADEX_API}/statistics/manga?${qs}`,
@@ -244,46 +357,81 @@ export async function fetchMangaStatistics(
   }
 }
 
+function shuffleItems<T>(list: T[]): T[] {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 export async function fetchHomeFeed(signal?: AbortSignal): Promise<HomeFeedData> {
-  const popularUrl =
-    `${MANGADEX_API}/manga?limit=12&includes[]=cover_art&includes[]=author` +
-    `&order[followedCount]=desc&contentRating[]=safe&contentRating[]=suggestive&hasAvailableChapters=true`;
-  const latestUrl =
-    `${MANGADEX_API}/manga?limit=8&includes[]=cover_art&includes[]=author` +
-    `&order[latestUploadedChapter]=desc&contentRating[]=safe&contentRating[]=suggestive&hasAvailableChapters=true`;
+  const popularUrl = `${MANGADEX_API}/manga?${buildQuery([
+    ['limit', 36],
+    ['includes[]', 'cover_art'],
+    ['includes[]', 'author'],
+    ['order[followedCount]', 'desc'],
+    ['contentRating[]', 'safe'],
+    ['contentRating[]', 'suggestive'],
+    ['hasAvailableChapters', 'true'],
+  ])}`;
+  const latestUrl = `${MANGADEX_API}/manga?${buildQuery([
+    ['limit', 8],
+    ['includes[]', 'cover_art'],
+    ['includes[]', 'author'],
+    ['order[latestUploadedChapter]', 'desc'],
+    ['contentRating[]', 'safe'],
+    ['contentRating[]', 'suggestive'],
+    ['hasAvailableChapters', 'true'],
+  ])}`;
 
   const [popularRes, latestRes] = await Promise.all([
     fetchJson<MangaDexListResponse>(popularUrl, signal),
     fetchJson<MangaDexListResponse>(latestUrl, signal),
   ]);
 
-  const popularIds = popularRes.data.map((m) => m.id);
-  const stats = await fetchMangaStatistics(popularIds, signal);
-
-  const popularItems = popularRes.data
-    .map((raw) => mapManga(raw, stats[raw.id]))
+  const allPopular = popularRes.data
+    .map((raw) => mapManga(raw))
     .filter((item) => Boolean(item.coverUrl));
+
+  const withDescriptions = allPopular.filter((item) => item.description.length > 0);
+  const spotlightPool = withDescriptions.length >= 5 ? withDescriptions : allPopular;
+  const pickedSpotlights = shuffleItems(spotlightPool).slice(0, 5);
+  const pickedTrending = allPopular.slice(0, 8);
+
+  const statIds = Array.from(
+    new Set([...pickedTrending.map((m) => m.id), ...pickedSpotlights.map((m) => m.id)])
+  );
+  const stats = await fetchMangaStatistics(statIds, signal);
+
+  const attachStats = (item: MangaItem): MangaItem => ({
+    ...item,
+    rating: stats[item.id]?.rating ?? item.rating,
+    follows: stats[item.id]?.follows ?? item.follows,
+  });
+
+  const spotlights = pickedSpotlights.map(attachStats);
+  const spotlight = spotlights[0] ?? null;
 
   const latestItems = latestRes.data
     .map((raw) => mapManga(raw))
     .filter((item) => Boolean(item.coverUrl));
 
-  const spotlight =
-    popularItems.find((item) => item.description.length > 0) ?? popularItems[0] ?? null;
-
-  const continuePool = popularItems.filter((item) => item.id !== spotlight?.id).slice(0, 4);
+  const continuePool = allPopular.filter((item) => item.id !== spotlight?.id).slice(0, 4);
 
   const continueReading: ContinueReadingItem[] = continuePool.map((item, idx) => ({
-    ...item,
+    ...attachStats(item),
     currentChapter: CONTINUE_PRESETS[idx]?.currentChapter ?? 'Ch. 1',
     progress: CONTINUE_PRESETS[idx]?.progress ?? 0.5,
   }));
 
-  const trending = popularItems.slice(0, 8);
+  const trending = pickedTrending.map(attachStats);
   const recentlyUpdated = latestItems.slice(0, 6);
 
   return {
     spotlight,
+    spotlights,
     continueReading,
     trending,
     recentlyUpdated,
@@ -291,12 +439,32 @@ export async function fetchHomeFeed(signal?: AbortSignal): Promise<HomeFeedData>
 }
 
 export async function fetchMangaById(id: string, signal?: AbortSignal): Promise<MangaItem> {
-  const url = `${MANGADEX_API}/manga/${encodeURIComponent(id)}?includes[]=cover_art&includes[]=author&includes[]=artist`;
+  const url = `${MANGADEX_API}/manga/${encodeURIComponent(id)}?${buildQuery([
+    ['includes[]', 'cover_art'],
+    ['includes[]', 'author'],
+    ['includes[]', 'artist'],
+  ])}`;
   const [detailRes, stats] = await Promise.all([
     fetchJson<MangaDexDetailResponse>(url, signal),
     fetchMangaStatistics([id], signal),
   ]);
   return mapManga(detailRes.data, stats[id]);
+}
+
+function sortChaptersNumerically(chapters: ChapterItem[], order: 'asc' | 'desc'): ChapterItem[] {
+  return [...chapters].sort((a, b) => {
+    const na = a.chapter ? Number.parseFloat(a.chapter) : Number.NaN;
+    const nb = b.chapter ? Number.parseFloat(b.chapter) : Number.NaN;
+    const aValid = Number.isFinite(na);
+    const bValid = Number.isFinite(nb);
+    if (aValid && bValid && na !== nb) {
+      return order === 'asc' ? na - nb : nb - na;
+    }
+    if (aValid !== bValid) {
+      return aValid ? -1 : 1;
+    }
+    return 0;
+  });
 }
 
 export async function fetchMangaChapters(
@@ -310,27 +478,159 @@ export async function fetchMangaChapters(
   signal?: AbortSignal
 ): Promise<ChapterFeedResponse> {
   const { order = 'desc', limit = 30, offset = 0, languages = ['en', 'vi'] } = options;
+  const safeLimit = Math.min(500, Math.max(1, limit));
 
   const buildUrl = (langs: string[]) => {
-    const langParams = langs.map((l) => `translatedLanguage[]=${encodeURIComponent(l)}`).join('&');
-    const langQuery = langParams ? `&${langParams}` : '';
-    return (
-      `${MANGADEX_API}/manga/${encodeURIComponent(mangaId)}/feed` +
-      `?limit=${limit}&offset=${offset}&order[chapter]=${order}` +
-      `&includes[]=scanlation_group&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica${langQuery}`
-    );
+    const pairs: [string, string | number][] = [
+      ['limit', safeLimit],
+      ['offset', offset],
+      ['order[chapter]', order],
+      ['includes[]', 'scanlation_group'],
+      ['contentRating[]', 'safe'],
+      ['contentRating[]', 'suggestive'],
+      ['contentRating[]', 'erotica'],
+      ...langs.map((l): [string, string] => ['translatedLanguage[]', l]),
+    ];
+    return `${MANGADEX_API}/manga/${encodeURIComponent(mangaId)}/feed?${buildQuery(pairs)}`;
   };
 
   let res = await fetchJson<MangaDexChapterFeedRawResponse>(buildUrl(languages), signal);
-  if ((res.total ?? res.data.length) === 0 && offset === 0 && languages.length > 0) {
+  if (
+    (res.total ?? res.data.length) === 0 &&
+    offset === 0 &&
+    languages.length > 0 &&
+    options.languages === undefined
+  ) {
     res = await fetchJson<MangaDexChapterFeedRawResponse>(buildUrl([]), signal);
   }
 
-  const chapters = res.data.map(mapChapter);
+  const mapped = res.data.map(mapChapter);
+  const chapters = languages.length === 1 ? sortChaptersNumerically(mapped, order) : mapped;
   const total = res.total ?? chapters.length;
   return {
     chapters,
     total,
     hasMore: offset + chapters.length < total,
+  };
+}
+
+export async function fetchChapterPages(
+  chapterId: string,
+  quality: 'dataSaver' | 'data' = 'dataSaver',
+  signal?: AbortSignal
+): Promise<ChapterPagesResponse> {
+  const res = await fetchJson<MangaDexAtHomeResponse>(
+    `${MANGADEX_API}/at-home/server/${encodeURIComponent(chapterId)}`,
+    signal
+  );
+
+  const baseUrl = res.baseUrl ?? '';
+  const hash = res.chapter?.hash ?? '';
+  const useSaver = quality === 'dataSaver' && (res.chapter?.dataSaver?.length ?? 0) > 0;
+  const files = useSaver ? (res.chapter?.dataSaver ?? []) : (res.chapter?.data ?? []);
+  const mode = useSaver ? 'data-saver' : 'data';
+
+  const pages = files.map((fileName) => {
+    const directUrl = `${baseUrl}/${mode}/${hash}/${fileName}`;
+    return Platform.OS === 'web'
+      ? `/api/page?url=${encodeURIComponent(directUrl)}`
+      : directUrl;
+  });
+
+  return {
+    chapterId,
+    pages,
+    totalPages: pages.length,
+  };
+}
+
+const PRIORITY_GENRES = [
+  'Action',
+  'Fantasy',
+  'Romance',
+  'Sci-Fi',
+  'Mystery',
+  'Slice of Life',
+  'Adventure',
+  'Comedy',
+  'Drama',
+];
+
+export async function fetchGenreTags(signal?: AbortSignal): Promise<GenreTag[]> {
+  const res = await fetchJson<{ data: MangaDexTag[] }>(`${MANGADEX_API}/manga/tag`, signal);
+  const genres = res.data
+    .filter((t) => t.attributes?.group === 'genre' && t.attributes?.name?.en)
+    .map((t) => ({ id: t.id, name: t.attributes.name.en }));
+
+  return genres.sort((a, b) => {
+    const ia = PRIORITY_GENRES.indexOf(a.name);
+    const ib = PRIORITY_GENRES.indexOf(b.name);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+export async function searchManga(
+  options: {
+    query?: string;
+    tagId?: string | null;
+    status?: ExploreStatusKey;
+    sort?: ExploreSortKey;
+    limit?: number;
+    offset?: number;
+  } = {},
+  signal?: AbortSignal
+): Promise<MangaSearchResponse> {
+  const { query = '', tagId = null, status = 'all', sort = 'popular', limit = 20, offset = 0 } =
+    options;
+
+  const trimmed = query.trim().normalize('NFC');
+  const pairs: [string, string | number][] = [
+    ['limit', limit],
+    ['offset', offset],
+    ['includes[]', 'cover_art'],
+    ['includes[]', 'author'],
+    ['contentRating[]', 'safe'],
+    ['contentRating[]', 'suggestive'],
+  ];
+
+  if (trimmed) {
+    pairs.push(['title', trimmed]);
+  } else {
+    pairs.push(['hasAvailableChapters', 'true']);
+  }
+  if (tagId) {
+    pairs.push(['includedTags[]', tagId]);
+  }
+  if (status === 'ongoing' || status === 'completed') {
+    pairs.push(['status[]', status]);
+  }
+
+  if (sort === 'latest') {
+    pairs.push(['order[latestUploadedChapter]', 'desc']);
+  } else if (sort === 'rating') {
+    pairs.push(['order[rating]', 'desc']);
+  } else if (trimmed.length > 0) {
+    pairs.push(['order[relevance]', 'desc']);
+  } else {
+    pairs.push(['order[followedCount]', 'desc']);
+  }
+
+  const res = await fetchJson<MangaDexListResponse>(
+    `${MANGADEX_API}/manga?${buildQuery(pairs)}`,
+    signal
+  );
+
+  const items = res.data
+    .map((raw) => mapManga(raw))
+    .filter((item) => Boolean(item.coverUrl));
+
+  const total = res.total ?? items.length;
+  return {
+    items,
+    total,
+    hasMore: offset + res.data.length < total,
   };
 }

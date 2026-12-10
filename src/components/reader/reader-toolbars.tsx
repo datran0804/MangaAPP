@@ -1,0 +1,293 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { FontFamilies, Radius } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+interface ReaderTopToolbarProps {
+  visible: boolean;
+  comicTitle: string;
+  chapterLabel: string;
+  onPressBack: () => void;
+  onPressChapters: () => void;
+  onPressSettings: () => void;
+}
+
+export function ReaderTopToolbar({
+  visible,
+  comicTitle,
+  chapterLabel,
+  onPressBack,
+  onPressChapters,
+  onPressSettings,
+}: ReaderTopToolbarProps) {
+  const colors = useTheme();
+  const insets = useSafeAreaInsets();
+
+  if (!visible) return null;
+
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[styles.topWrapper, { paddingTop: Math.max(insets.top, 10) + 2 }]}>
+      <View
+        style={[
+          styles.bar,
+          {
+            backgroundColor: colors.surfaceGlass,
+            borderColor: colors.border,
+          },
+        ]}>
+        <Pressable
+          accessibilityLabel="Back"
+          onPress={onPressBack}
+          style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
+          <MaterialIcons name="arrow-back-ios-new" size={19} color={colors.text} />
+        </Pressable>
+
+        <View style={styles.titleCenter}>
+          <Text numberOfLines={1} style={[styles.comicTitle, { color: colors.text }]}>
+            {comicTitle}
+          </Text>
+          <Text numberOfLines={1} style={[styles.chapterLabel, { color: colors.textSecondary }]}>
+            {chapterLabel}
+          </Text>
+        </View>
+
+        <View style={styles.rightActions}>
+          <Pressable
+            accessibilityLabel="Chapter List"
+            onPress={onPressChapters}
+            style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
+            <MaterialIcons name="menu-book" size={21} color={colors.textSecondary} />
+          </Pressable>
+          <Pressable
+            accessibilityLabel="Display Settings"
+            onPress={onPressSettings}
+            style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
+            <MaterialIcons name="tune" size={21} color={colors.textSecondary} />
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+interface ReaderBottomToolbarProps {
+  visible: boolean;
+  currentPage: number;
+  totalPages: number;
+  hasPrev: boolean;
+  hasNext: boolean;
+  onPressPrev: () => void;
+  onPressNext: () => void;
+  onSeekPage: (pageNumber: number) => void;
+}
+
+export function ReaderBottomToolbar({
+  visible,
+  currentPage,
+  totalPages,
+  hasPrev,
+  hasNext,
+  onPressPrev,
+  onPressNext,
+  onSeekPage,
+}: ReaderBottomToolbarProps) {
+  const colors = useTheme();
+  const insets = useSafeAreaInsets();
+  const [trackWidth, setTrackWidth] = useState(1);
+
+  if (!visible) return null;
+
+  const safeTotal = Math.max(1, totalPages);
+  const clampedPage = Math.max(1, Math.min(safeTotal, currentPage));
+  const progressPct = safeTotal > 1 ? ((clampedPage - 1) / (safeTotal - 1)) * 100 : 100;
+
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[styles.bottomWrapper, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+      <View
+        style={[
+          styles.bar,
+          {
+            backgroundColor: colors.surfaceGlass,
+            borderColor: colors.border,
+          },
+        ]}>
+        <Pressable
+          accessibilityLabel="Previous Chapter"
+          disabled={!hasPrev}
+          onPress={onPressPrev}
+          style={({ pressed }) => [
+            styles.iconBtn,
+            !hasPrev && styles.disabled,
+            pressed && hasPrev && styles.pressed,
+          ]}>
+          <MaterialIcons name="chevron-left" size={24} color={colors.text} />
+        </Pressable>
+
+        <View style={styles.scrubberRow}>
+          <Pressable
+            onLayout={(e) => setTrackWidth(Math.max(1, e.nativeEvent.layout.width))}
+            onPress={(e) => {
+              if (safeTotal <= 1) return;
+              const ratio = Math.max(0, Math.min(1, e.nativeEvent.locationX / trackWidth));
+              const targetPage = Math.round(ratio * (safeTotal - 1)) + 1;
+              onSeekPage(targetPage);
+            }}
+            style={styles.trackHitArea}>
+            <View style={[styles.track, { backgroundColor: colors.surfaceContainer }]}>
+              <View
+                style={[
+                  styles.fill,
+                  {
+                    backgroundColor: colors.primaryContainer,
+                    width: `${progressPct}%`,
+                  },
+                ]}
+              />
+            </View>
+            <View
+              style={[
+                styles.thumb,
+                {
+                  backgroundColor: colors.primaryContainer,
+                  left: `${progressPct}%`,
+                },
+              ]}
+            />
+          </Pressable>
+
+          <Text style={[styles.counter, { color: colors.primary }]}>
+            {clampedPage} / {safeTotal}
+          </Text>
+        </View>
+
+        <Pressable
+          accessibilityLabel="Next Chapter"
+          disabled={!hasNext}
+          onPress={onPressNext}
+          style={({ pressed }) => [
+            styles.iconBtn,
+            !hasNext && styles.disabled,
+            pressed && hasNext && styles.pressed,
+          ]}>
+          <MaterialIcons name="chevron-right" size={24} color={colors.text} />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  topWrapper: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 30,
+    paddingHorizontal: 12,
+  },
+  bottomWrapper: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    zIndex: 30,
+    paddingHorizontal: 12,
+  },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: Radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    gap: 6,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: 0.12,
+        shadowRadius: 10,
+      },
+      android: {
+        elevation: 5,
+      },
+      default: {},
+    }),
+  },
+  titleCenter: {
+    flex: 1,
+    alignItems: 'center',
+    minWidth: 0,
+    paddingHorizontal: 4,
+  },
+  comicTitle: {
+    fontFamily: FontFamilies.bold,
+    fontSize: 14,
+  },
+  chapterLabel: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 11,
+    marginTop: 1,
+  },
+  rightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  iconBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  disabled: {
+    opacity: 0.35,
+  },
+  pressed: {
+    opacity: 0.7,
+    transform: [{ scale: 0.95 }],
+  },
+  scrubberRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 4,
+  },
+  trackHitArea: {
+    flex: 1,
+    height: 28,
+    justifyContent: 'center',
+  },
+  track: {
+    height: 4,
+    borderRadius: Radius.full,
+    overflow: 'hidden',
+  },
+  fill: {
+    height: '100%',
+    borderRadius: Radius.full,
+  },
+  thumb: {
+    position: 'absolute',
+    width: 14,
+    height: 14,
+    borderRadius: Radius.full,
+    marginLeft: -7,
+  },
+  counter: {
+    fontFamily: FontFamilies.semibold,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+    minWidth: 44,
+    textAlign: 'right',
+  },
+});

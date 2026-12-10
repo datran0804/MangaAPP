@@ -3,18 +3,16 @@ import { Image } from 'expo-image';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FontFamilies, Radius } from '@/constants/theme';
+import { useAuth } from '@/context/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 
-const STITCH_AVATAR_URL =
-  'https://lh3.googleusercontent.com/aida-public/AB6AXuCa5a4NBlwvSCazOkv3bN492e-aNACpU82nBOdBNujwefAWk4Z7d4V1Ji031ZlhsqFS-CbW4XCZmVTnFM-fuMozjbAimdai3pohRJGGlaRogBrSXYgkxpjGn8TXfgLMLZ-yjq_OFB0nERTGdWVVyhBUHalb8Lz1fX93siIWsy8ZGFHK2EHJZlnmFq3i8RGvjeD91qe2bDPt8jaBPgpzbTBzQpntnFMcwWBc1jQ4UMGquuZ-JjuhqZpM6YT9fQMJtA';
-
 interface HomeHeaderProps {
-  onPressSearch: () => void;
   onPressProfile: () => void;
 }
 
-export function HomeHeader({ onPressSearch, onPressProfile }: HomeHeaderProps) {
+export function HomeHeader({ onPressProfile }: HomeHeaderProps) {
   const colors = useTheme();
+  const { profile } = useAuth();
 
   return (
     <View
@@ -32,34 +30,21 @@ export function HomeHeader({ onPressSearch, onPressProfile }: HomeHeaderProps) {
         <Text style={[styles.brandTitle, { color: colors.text }]}>MangaApp</Text>
       </View>
 
-      <View style={styles.actionsRow}>
-        <Pressable
-          accessibilityLabel="Search comics"
-          onPress={onPressSearch}
-          style={({ pressed }) => [
-            styles.iconButton,
-            { backgroundColor: colors.surfaceLow },
-            pressed && styles.pressed,
-          ]}>
-          <MaterialIcons name="search" size={22} color={colors.textSecondary} />
-        </Pressable>
-
-        <Pressable
-          accessibilityLabel="User profile"
-          onPress={onPressProfile}
-          style={({ pressed }) => [
-            styles.avatarButton,
-            { borderColor: colors.primaryContainer, backgroundColor: colors.surfaceContainer },
-            pressed && styles.pressed,
-          ]}>
-          <Image
-            source={{ uri: STITCH_AVATAR_URL }}
-            style={styles.avatarImage}
-            contentFit="cover"
-            transition={200}
-          />
-        </Pressable>
-      </View>
+      <Pressable
+        accessibilityLabel="User profile"
+        onPress={onPressProfile}
+        style={({ pressed }) => [
+          styles.avatarButton,
+          { borderColor: colors.primaryContainer, backgroundColor: colors.surfaceContainer },
+          pressed && styles.pressed,
+        ]}>
+        <Image
+          source={{ uri: profile.avatarUrl }}
+          style={styles.avatarImage}
+          contentFit="cover"
+          transition={200}
+        />
+      </Pressable>
     </View>
   );
 }
@@ -102,18 +87,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.extrabold,
     fontSize: 18,
     letterSpacing: -0.3,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   avatarButton: {
     width: 38,
