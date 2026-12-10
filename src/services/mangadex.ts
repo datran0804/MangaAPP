@@ -17,6 +17,20 @@ const MANGADEX_API = Platform.OS === 'web' ? '/api/mangadex' : 'https://api.mang
 const MANGADEX_COVERS =
   Platform.OS === 'web' ? '/api/cover' : 'https://uploads.mangadex.org/covers';
 
+export function normalizeCoverUrl(url?: string | null): string {
+  if (!url) return '';
+  if (Platform.OS === 'web') {
+    if (url.startsWith('https://uploads.mangadex.org/covers/')) {
+      return url.replace('https://uploads.mangadex.org/covers/', '/api/cover/');
+    }
+    return url;
+  }
+  if (url.startsWith('/api/cover/')) {
+    return url.replace('/api/cover/', 'https://uploads.mangadex.org/covers/');
+  }
+  return url;
+}
+
 interface MangaDexRelationship {
   id: string;
   type: string;

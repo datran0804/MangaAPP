@@ -19,6 +19,7 @@ import { ExploreComicCard } from '@/components/explore/explore-comic-card';
 import { FontFamilies, Radius } from '@/constants/theme';
 import { useLibrary } from '@/context/library-context';
 import { useTheme } from '@/hooks/use-theme';
+import { useWebLayout } from '@/hooks/use-web-layout';
 import { fetchGenreTags, fetchMangaStatistics, searchManga } from '@/services/mangadex';
 import type {
   ExploreSortKey,
@@ -70,6 +71,7 @@ export default function ExploreScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { topReadGenres } = useLibrary();
+  const { isWideWeb, containerMaxWidth, horizontalPadding, exploreCols } = useWebLayout();
 
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -203,7 +205,13 @@ export default function ExploreScreen() {
       <View
         style={[
           styles.headerBlock,
-          { paddingTop: Math.max(insets.top, 12) + 8 },
+          {
+            maxWidth: isWideWeb ? containerMaxWidth : undefined,
+            width: '100%',
+            alignSelf: 'center',
+            paddingHorizontal: horizontalPadding,
+            paddingTop: isWideWeb ? 24 : Math.max(insets.top, 12) + 8,
+          },
         ]}>
         {/* Top Title + Count */}
         <View style={styles.topBar}>
@@ -334,8 +342,9 @@ export default function ExploreScreen() {
       </View>
 
       <FlatList
+        key={`explore-grid-${exploreCols}`}
         data={items}
-        numColumns={2}
+        numColumns={exploreCols}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
@@ -343,10 +352,16 @@ export default function ExploreScreen() {
         columnWrapperStyle={styles.columnRow}
         contentContainerStyle={[
           styles.listContent,
-          { paddingBottom: 112 + insets.bottom },
+          {
+            maxWidth: isWideWeb ? containerMaxWidth : undefined,
+            width: '100%',
+            alignSelf: 'center',
+            paddingHorizontal: horizontalPadding,
+            paddingBottom: isWideWeb ? 48 : 112 + insets.bottom,
+          },
         ]}
         renderItem={({ item }) => (
-          <View style={styles.gridItem}>
+          <View style={[styles.gridItem, { maxWidth: `${100 / exploreCols}%` }]}>
             <ExploreComicCard
               manga={item}
               displayTitle={resolveExploreTitle(item, debouncedQuery)}
@@ -406,11 +421,17 @@ export default function ExploreScreen() {
       <Modal
         visible={genreModalOpen}
         transparent
-        animationType="slide"
+        animationType={isWideWeb ? 'fade' : 'slide'}
         onRequestClose={() => setGenreModalOpen(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setGenreModalOpen(false)}>
+        <Pressable
+          style={[styles.modalBackdrop, isWideWeb && styles.modalBackdropWide]}
+          onPress={() => setGenreModalOpen(false)}>
           <Pressable
-            style={[styles.modalSheet, { backgroundColor: colors.card }]}
+            style={[
+              styles.modalSheet,
+              isWideWeb && styles.modalSheetWide,
+              { backgroundColor: colors.card },
+            ]}
             onPress={(e) => e.stopPropagation()}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>Chọn thể loại</Text>
@@ -633,12 +654,22 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.45)',
     justifyContent: 'flex-end',
   },
+  modalBackdropWide: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
   modalSheet: {
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 18,
     maxHeight: '70%',
     gap: 14,
+  },
+  modalSheetWide: {
+    width: '100%',
+    maxWidth: 560,
+    borderRadius: Radius.lg,
   },
   modalHeader: {
     flexDirection: 'row',

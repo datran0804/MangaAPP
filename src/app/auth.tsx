@@ -17,12 +17,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontFamilies, Radius } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 import { useTheme } from '@/hooks/use-theme';
+import { useWebLayout } from '@/hooks/use-web-layout';
 
 export default function AuthScreen() {
   const colors = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { signIn, signUp, isConfigured } = useAuth();
+  const { isWideWeb } = useWebLayout();
 
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [displayName, setDisplayName] = useState('');
@@ -72,7 +74,10 @@ export default function AuthScreen() {
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: Math.max(insets.top, 14),
+            maxWidth: isWideWeb ? 460 : undefined,
+            width: '100%',
+            alignSelf: 'center',
+            paddingTop: isWideWeb ? 40 : Math.max(insets.top, 14),
             paddingBottom: Math.max(insets.bottom, 24),
           },
         ]}

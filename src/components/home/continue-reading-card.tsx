@@ -8,16 +8,21 @@ import type { ContinueReadingItem } from '@/types/manga';
 interface ContinueReadingCardProps {
   item: ContinueReadingItem;
   onPress: () => void;
+  fluid?: boolean;
 }
 
-export function ContinueReadingCard({ item, onPress }: ContinueReadingCardProps) {
+export function ContinueReadingCard({ item, onPress, fluid }: ContinueReadingCardProps) {
   const colors = useTheme();
   const progressPct = Math.max(0.08, Math.min(1, item.progress));
 
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      style={({ pressed }) => [
+        styles.card,
+        fluid && styles.cardFluid,
+        pressed && styles.pressed,
+      ]}>
       <View style={[styles.coverWrap, { backgroundColor: colors.surfaceContainer }]}>
         <Image
           source={{ uri: item.thumbUrl || item.coverUrl }}
@@ -52,6 +57,9 @@ export function ContinueReadingCard({ item, onPress }: ContinueReadingCardProps)
 const styles = StyleSheet.create({
   card: {
     width: 112,
+  },
+  cardFluid: {
+    width: '100%',
   },
   pressed: {
     opacity: 0.82,

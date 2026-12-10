@@ -5,10 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -22,6 +22,7 @@ import { FontFamilies, Radius } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 import { useLibrary } from '@/context/library-context';
 import { useTheme } from '@/hooks/use-theme';
+import { useWebLayout } from '@/hooks/use-web-layout';
 import { fetchChapterPages, fetchMangaChapters } from '@/services/mangadex';
 import type { ChapterItem } from '@/types/manga';
 
@@ -47,7 +48,7 @@ export default function ComicReaderScreen() {
 
   const colors = useTheme();
   const router = useRouter();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight, isWideWeb } = useWebLayout();
   const { profile, updateProfile } = useAuth();
   const { markChapterRead } = useLibrary();
 
@@ -72,7 +73,9 @@ export default function ComicReaderScreen() {
 
   const listRef = useRef<FlatList<string>>(null);
   const pageHeightsRef = useRef<number[]>([]);
-  const canvasWidth = Math.min(windowWidth, 680);
+  const canvasWidth = isWideWeb
+    ? Math.min(windowWidth - 32, 820)
+    : Math.min(windowWidth, 680);
   const defaultPageHeight = Math.round(canvasWidth / 0.7);
 
   useEffect(() => {
@@ -215,6 +218,71 @@ export default function ComicReaderScreen() {
     },
     [defaultPageHeight, pages.length]
   );
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        if (chapterModalOpen) setChapterModalOpen(false);
+        else if (settingsOpen) setSettingsOpen(false);
+        else router.back();
+        return;
+      }
+
+      if (e.key === ' ' && tapToHide) {
+        e.preventDefault();
+        handleToggleBars();
+        return;
+      }
+
+      if (e.key === 'm' || e.key === 'M') {
+        void updateProfile({
+          readerMode: readerMode === 'webtoon' ? 'manga' : 'webtoon',
+        });
+        return;
+      }
+
+      if (e.key === '[') {
+        if (prevChapter) void switchToChapter(prevChapter);
+        return;
+      }
+
+      if (e.key === ']') {
+        if (nextChapter) void switchToChapter(nextChapter);
+        return;
+      }
+
+      if (readerMode === 'manga') {
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          handleSeekPage(currentPage + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+          handleSeekPage(currentPage - 1);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    chapterModalOpen,
+    currentPage,
+    handleSeekPage,
+    handleToggleBars,
+    nextChapter,
+    prevChapter,
+    readerMode,
+    router,
+    settingsOpen,
+    switchToChapter,
+    tapToHide,
+    updateProfile,
+  ]);
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>

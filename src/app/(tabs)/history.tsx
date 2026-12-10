@@ -18,6 +18,7 @@ import { FontFamilies, Radius } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 import { useLibrary, type ReadingProgressEntry } from '@/context/library-context';
 import { useTheme } from '@/hooks/use-theme';
+import { useWebLayout } from '@/hooks/use-web-layout';
 
 function formatRelativeTime(iso?: string): string {
   if (!iso) return 'Gần đây';
@@ -45,6 +46,7 @@ export default function HistoryScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useAuth();
+  const { isWideWeb, containerMaxWidth, horizontalPadding, libraryCols } = useWebLayout();
   const {
     readingProgress,
     bookmarkedManga,
@@ -75,11 +77,14 @@ export default function HistoryScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <FlatList
-        data={items}
+        key={`hist-grid-${libraryCols}`}
+        data={user ? items : []}
+        numColumns={libraryCols}
         keyExtractor={(item) => item.mangaId}
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
+        columnWrapperStyle={libraryCols > 1 ? { gap: 12 } : undefined}
         refreshControl={
           user ? (
             <RefreshControl
@@ -94,8 +99,12 @@ export default function HistoryScreen() {
         contentContainerStyle={[
           styles.listContent,
           {
-            paddingTop: Math.max(insets.top, 12) + 8,
-            paddingBottom: 112 + insets.bottom,
+            maxWidth: isWideWeb ? containerMaxWidth : undefined,
+            width: '100%',
+            alignSelf: 'center',
+            paddingHorizontal: horizontalPadding,
+            paddingTop: isWideWeb ? 24 : Math.max(insets.top, 12) + 8,
+            paddingBottom: isWideWeb ? 48 : 112 + insets.bottom,
           },
         ]}
         ListHeaderComponent={
@@ -110,31 +119,33 @@ export default function HistoryScreen() {
                 </View>
               </View>
 
-              <Pressable
-                accessibilityLabel="Search history"
-                onPress={() => {
-                  setSearchOpen((prev) => {
-                    if (prev) setSearchQuery('');
-                    return !prev;
-                  });
-                }}
-                style={({ pressed }) => [
-                  styles.iconBtn,
-                  {
-                    backgroundColor: searchOpen ? colors.primaryFixed : colors.card,
-                    borderColor: colors.border,
-                  },
-                  pressed && styles.pressed,
-                ]}>
-                <MaterialIcons
-                  name="search"
-                  size={20}
-                  color={searchOpen ? colors.onPrimaryFixed : colors.textSecondary}
-                />
-              </Pressable>
+              {user ? (
+                <Pressable
+                  accessibilityLabel="Search history"
+                  onPress={() => {
+                    setSearchOpen((prev) => {
+                      if (prev) setSearchQuery('');
+                      return !prev;
+                    });
+                  }}
+                  style={({ pressed }) => [
+                    styles.iconBtn,
+                    {
+                      backgroundColor: searchOpen ? colors.primaryFixed : colors.card,
+                      borderColor: colors.border,
+                    },
+                    pressed && styles.pressed,
+                  ]}>
+                  <MaterialIcons
+                    name="search"
+                    size={20}
+                    color={searchOpen ? colors.onPrimaryFixed : colors.textSecondary}
+                  />
+                </Pressable>
+              ) : null}
             </View>
 
-            {searchOpen ? (
+            {user && searchOpen ? (
               <View
                 style={[
                   styles.searchBox,
@@ -176,56 +187,86 @@ export default function HistoryScreen() {
           const progressRatio = Math.min(1, Math.max(0.12, entry.readChapterIds.length / 20));
 
           return (
-            <LibraryComicCard
-              title={item.title}
-              coverUrl={item.coverUrl}
-              subtitle={subtitle}
-              progress={progressRatio}
-              ctaLabel="Resume"
-              ctaPrimary
-              onPressCard={() => router.push(`/comic/${item.mangaId}` as never)}
-              onPressCta={() =>
-                router.push({
-                  pathname: '/reader/[chapterId]' as never,
-                  params: {
-                    chapterId: entry.lastReadChapterId,
-                    comicId: item.mangaId,
-                    comicTitle: item.title,
-                    chapterLabel: entry.lastReadChapterLabel,
-                  },
-                } as never)
-              }
-              secondaryIcon="close"
-              secondaryAccessibilityLabel="Remove from history"
-              onPressSecondary={() => removeHistoryEntry(item.mangaId)}
-            />
+            <View
+              style={
+                libraryCols > 1
+                  ? { flex: 1, maxWidth: `${100 / libraryCols}%` }
+                  : undefined
+              }>
+              <LibraryComicCard
+                title={item.title}
+                coverUrl={item.coverUrl}
+                subtitle={subtitle}
+                progress={progressRatio}
+                ctaLabel="Resume"
+                ctaPrimary
+                onPressCard={() => router.push(`/comic/${item.mangaId}` as never)}
+                onPressCta={() =>
+                  router.push({
+                    pathname: '/reader/[chapterId]' as never,
+                    params: {
+                      chapterId: entry.lastReadChapterId,
+                      comicId: item.mangaId,
+                      comicTitle: item.title,
+                      chapterLabel: entry.lastReadChapterLabel,
+                    },
+                  } as never)
+                }
+                secondaryIcon="close"
+                secondaryAccessibilityLabel="Remove from history"
+                onPressSecondary={() => removeHistoryEntry(item.mangaId)}
+              />
+            </View>
           );
         }}
         ListEmptyComponent={
-          <View
-            style={[
-              styles.emptyCard,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}>
-            <MaterialIcons name="history" size={40} color={colors.textMuted} />
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>
-              {searchQuery ? 'Không tìm thấy truyện phù hợp' : 'Chưa có lịch sử đọc'}
-            </Text>
-            <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-              {searchQuery
-                ? 'Thử từ khóa khác hoặc xóa bộ lọc tìm kiếm.'
-                : 'Mở bất kỳ chương truyện nào để app tự động lưu tiến độ đọc cho bạn.'}
-            </Text>
-            {!searchQuery ? (
+          !user ? (
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}>
+              <MaterialIcons name="history" size={40} color={colors.primary} />
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                Đăng nhập để lưu Lịch sử đọc
+              </Text>
+              <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
+                Đăng nhập tài khoản để tự động lưu tiến độ đọc và đồng bộ lịch sử trên mọi thiết bị.
+              </Text>
               <Pressable
-                onPress={() => router.push('/' as never)}
+                onPress={() => router.push('/auth' as never)}
                 style={[styles.emptyCta, { backgroundColor: colors.primaryContainer }]}>
                 <Text style={[styles.emptyCtaText, { color: colors.onPrimaryContainer }]}>
-                  Đọc truyện ngay
+                  Đăng nhập
                 </Text>
               </Pressable>
-            ) : null}
-          </View>
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}>
+              <MaterialIcons name="history" size={40} color={colors.textMuted} />
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                {searchQuery ? 'Không tìm thấy truyện phù hợp' : 'Chưa có lịch sử đọc'}
+              </Text>
+              <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
+                {searchQuery
+                  ? 'Thử từ khóa khác hoặc xóa bộ lọc tìm kiếm.'
+                  : 'Mở bất kỳ chương truyện nào để app tự động lưu tiến độ đọc cho bạn.'}
+              </Text>
+              {!searchQuery ? (
+                <Pressable
+                  onPress={() => router.push('/' as never)}
+                  style={[styles.emptyCta, { backgroundColor: colors.primaryContainer }]}>
+                  <Text style={[styles.emptyCtaText, { color: colors.onPrimaryContainer }]}>
+                    Đọc truyện ngay
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          )
         }
       />
     </View>

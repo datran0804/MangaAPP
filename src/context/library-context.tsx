@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -12,9 +13,14 @@ import { Platform } from 'react-native';
 
 import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
+import { normalizeCoverUrl } from '@/services/mangadex';
 import type { MangaItem } from '@/types/manga';
 
-const LIBRARY_STORAGE_KEY = 'mangaapp:library_v1';
+const LEGACY_STORAGE_KEY = 'mangaapp:library_v1';
+
+function getStorageKey(userId: string | null): string {
+  return userId ? `mangaapp:library_v2:${userId}` : 'mangaapp:library_v2:guest';
+}
 
 export interface ReadingProgressEntry {
   lastReadChapterId: string;
@@ -54,12 +60,13 @@ interface LibraryContextValue {
 const LibraryContext = createContext<LibraryContextValue | null>(null);
 
 export function LibraryProvider({ children }: { children: ReactNode }) {
-  const { user, profile, updateProfile } = useAuth();
+  const { user, loading: authLoading, profile, updateProfile } = useAuth();
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
   const [bookmarkedManga, setBookmarkedManga] = useState<Record<string, MangaItem>>({});
   const [readingProgress, setReadingProgress] = useState<Record<string, ReadingProgressEntry>>({});
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const prevUserIdRef = useRef<string | null>(null);
 
   const persistLocal = useCallback(
     async (
@@ -70,14 +77,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       if (Platform.OS === 'web' && typeof window === 'undefined') return;
       try {
         await AsyncStorage.setItem(
-          LIBRARY_STORAGE_KEY,
+          getStorageKey(user?.id ?? null),
           JSON.stringify({ bookmarkedIds: ids, bookmarkedManga: mangaMap, readingProgress: progress })
         );
       } catch {
         // Ignore storage write errors
       }
     },
-    []
+    [user]
   );
 
   const syncNow = useCallback(async () => {
@@ -129,13 +136,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           if (!nextIds.includes(row.manga_id)) {
             nextIds.push(row.manga_id);
           }
+          const normalizedCover = normalizeCoverUrl(row.cover_url);
           mergedMap[row.manga_id] = {
             id: row.manga_id,
             title: row.title,
             altTitle: null,
             description: '',
-            coverUrl: row.cover_url ?? '',
-            thumbUrl: row.cover_url ?? '',
+            coverUrl: normalizedCover,
+            thumbUrl: normalizedCover,
             primaryGenre: row.primary_genre ?? 'Manga',
             genres: [row.primary_genre ?? 'Manga'],
             status: row.status ?? 'ongoing',
@@ -168,7 +176,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
             lastReadChapterLabel: row.chapter_label,
             readChapterIds: combinedReadIds,
             mangaTitle: row.manga_title || existing?.mangaTitle,
-            coverUrl: row.cover_url || existing?.coverUrl,
+            coverUrl: normalizeCoverUrl(row.cover_url) || existing?.coverUrl,
             updatedAt: row.updated_at ?? existing?.updatedAt,
           };
         }
@@ -182,26 +190,69 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   }, [bookmarkedIds, bookmarkedManga, persistLocal, readingProgress, user]);
 
   useEffect(() => {
+    if (authLoading) return;
     if (Platform.OS === 'web' && typeof window === 'undefined') return;
-    AsyncStorage.getItem(LIBRARY_STORAGE_KEY)
-      .then((raw) => {
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.bookmarkedIds)) setBookmarkedIds(parsed.bookmarkedIds);
-        if (parsed.bookmarkedManga) setBookmarkedManga(parsed.bookmarkedManga);
-        if (parsed.readingProgress) setReadingProgress(parsed.readingProgress);
-      })
-      .catch(() => {});
-  }, []);
 
-  useEffect(() => {
     if (user && supabase) {
-      Promise.resolve().then(() => syncNow());
+      prevUserIdRef.current = user.id;
+      let active = true;
+      AsyncStorage.getItem(getStorageKey(user.id))
+        .then((raw) => {
+          if (!active || !raw) return;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.bookmarkedIds)) setBookmarkedIds(parsed.bookmarkedIds);
+          if (parsed.bookmarkedManga) {
+            const normalizedMap: Record<string, MangaItem> = {};
+            for (const [k, v] of Object.entries(parsed.bookmarkedManga as Record<string, MangaItem>)) {
+              normalizedMap[k] = {
+                ...v,
+                coverUrl: normalizeCoverUrl(v.coverUrl),
+                thumbUrl: normalizeCoverUrl(v.thumbUrl || v.coverUrl),
+              };
+            }
+            setBookmarkedManga(normalizedMap);
+          }
+          if (parsed.readingProgress) {
+            const normalizedProg: Record<string, ReadingProgressEntry> = {};
+            for (const [k, v] of Object.entries(
+              parsed.readingProgress as Record<string, ReadingProgressEntry>
+            )) {
+              normalizedProg[k] = {
+                ...v,
+                coverUrl: normalizeCoverUrl(v.coverUrl),
+              };
+            }
+            setReadingProgress(normalizedProg);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) {
+            void syncNow();
+          }
+        });
+      return () => {
+        active = false;
+      };
     }
-  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Logged out / guest: clear state and wipe legacy shared cache
+    void Promise.resolve().then(() => {
+      setBookmarkedIds([]);
+      setBookmarkedManga({});
+      setReadingProgress({});
+      setSyncError(null);
+    });
+    void AsyncStorage.removeItem(LEGACY_STORAGE_KEY);
+    if (prevUserIdRef.current !== null) {
+      prevUserIdRef.current = null;
+      void AsyncStorage.removeItem(getStorageKey(null));
+    }
+  }, [authLoading, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleBookmark = useCallback(
     (manga: MangaItem) => {
+      if (!user) return;
       const exists = bookmarkedIds.includes(manga.id);
       const nextIds = exists
         ? bookmarkedIds.filter((id) => id !== manga.id)
@@ -239,8 +290,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   );
 
   const isBookmarked = useCallback(
-    (mangaId: string) => bookmarkedIds.includes(mangaId),
-    [bookmarkedIds]
+    (mangaId: string) => Boolean(user) && bookmarkedIds.includes(mangaId),
+    [bookmarkedIds, user]
   );
 
   const markChapterRead = useCallback(
@@ -250,6 +301,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       chapterLabel: string,
       meta?: { mangaTitle?: string; coverUrl?: string; genres?: string[] }
     ) => {
+      if (!user) return;
       const existing = readingProgress[mangaId];
       const readSet = new Set(existing?.readChapterIds ?? []);
       readSet.add(chapterId);
@@ -290,7 +342,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   const removeHistoryEntry = useCallback(
     (mangaId: string) => {
-      if (!readingProgress[mangaId]) return;
+      if (!user || !readingProgress[mangaId]) return;
       const nextProgress = { ...readingProgress };
       delete nextProgress[mangaId];
       setReadingProgress(nextProgress);

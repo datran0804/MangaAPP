@@ -22,11 +22,13 @@ import { FontFamilies, Radius } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 import { useLibrary } from '@/context/library-context';
 import { useTheme } from '@/hooks/use-theme';
+import { useWebLayout } from '@/hooks/use-web-layout';
 
 export default function ProfileScreen() {
   const colors = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { isWideWeb, isDesktop, horizontalPadding } = useWebLayout();
   const { user, profile, syncError: authSyncError, updateProfile, uploadAvatar, signOut } = useAuth();
   const {
     bookmarkedIds,
@@ -106,8 +108,12 @@ export default function ProfileScreen() {
         contentContainerStyle={[
           styles.scrollContent,
           {
-            paddingTop: Math.max(insets.top, 12) + 8,
-            paddingBottom: 112 + insets.bottom,
+            maxWidth: isWideWeb ? 1152 : undefined,
+            width: '100%',
+            alignSelf: 'center',
+            paddingHorizontal: horizontalPadding,
+            paddingTop: isWideWeb ? 24 : Math.max(insets.top, 12) + 8,
+            paddingBottom: isWideWeb ? 48 : 112 + insets.bottom,
           },
         ]}>
         {/* Top Bar */}
@@ -125,8 +131,14 @@ export default function ProfileScreen() {
           </Pressable>
         </View>
 
-        {/* 1. Profile Header & 3-Column Summary */}
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View style={isDesktop ? styles.desktopGrid : styles.mobileStack}>
+          {/* 1. Profile Header & 3-Column Summary */}
+          <View
+            style={[
+              styles.card,
+              isDesktop && styles.leftColCard,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}>
           <View style={styles.avatarWrap}>
             <View style={[styles.avatarRing, { backgroundColor: colors.primaryFixed }]}>
               <Image
@@ -197,7 +209,8 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* 2. Favorite Genres */}
+          <View style={isDesktop ? styles.rightColStack : styles.mobileStack}>
+            {/* 2. Favorite Genres */}
         <View style={styles.section}>
           <View>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Favorite Genres</Text>
@@ -340,6 +353,8 @@ export default function ProfileScreen() {
             </View>
           </View>
         ) : null}
+          </View>
+        </View>
       </ScrollView>
 
       {/* Edit Profile Modal */}
@@ -431,6 +446,20 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   scrollContent: { paddingHorizontal: 16, gap: 20 },
+  mobileStack: { gap: 20 },
+  desktopGrid: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 24,
+  },
+  leftColCard: {
+    width: 340,
+  },
+  rightColStack: {
+    flex: 1,
+    gap: 20,
+    minWidth: 0,
+  },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',

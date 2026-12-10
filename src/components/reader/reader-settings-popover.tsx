@@ -33,14 +33,22 @@ export function ReaderSettingsPopover({
 
   return (
     <View
+      pointerEvents="box-none"
       style={[
-        styles.popover,
+        styles.overlay,
         {
           top: Math.max(insets.top, 10) + 66,
-          backgroundColor: colors.card,
-          borderColor: colors.border,
         },
       ]}>
+      <View pointerEvents="box-none" style={styles.anchorContainer}>
+        <View
+          style={[
+            styles.popover,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+            },
+          ]}>
       <View style={styles.header}>
         <Text style={[styles.headerTitle, { color: colors.textMuted }]}>DISPLAY</Text>
         <Pressable onPress={onClose} hitSlop={8}>
@@ -68,15 +76,35 @@ export function ReaderSettingsPopover({
           {tapToHide ? 'On' : 'Off'}
         </Text>
       </Pressable>
+
+      {Platform.OS === 'web' ? (
+        <View style={[styles.shortcutHintBox, { borderTopColor: colors.border }]}>
+          <Text style={[styles.shortcutHintText, { color: colors.textMuted }]}>
+            ←/→ Page · [/] Chapter · M Mode · Space UI
+          </Text>
+        </View>
+      ) : null}
+        </View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  popover: {
+  overlay: {
     position: 'absolute',
-    right: 14,
+    left: 0,
+    right: 0,
     zIndex: 40,
+    paddingHorizontal: 12,
+  },
+  anchorContainer: {
+    width: '100%',
+    maxWidth: 896,
+    alignSelf: 'center',
+    alignItems: 'flex-end',
+  },
+  popover: {
     width: 268,
     borderRadius: Radius.md,
     borderWidth: StyleSheet.hairlineWidth,
@@ -118,5 +146,14 @@ const styles = StyleSheet.create({
   settingValue: {
     fontFamily: FontFamilies.semibold,
     fontSize: 12,
+  },
+  shortcutHintBox: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 10,
+  },
+  shortcutHintText: {
+    fontFamily: FontFamilies.medium,
+    fontSize: 11,
+    textAlign: 'center',
   },
 });

@@ -93,7 +93,24 @@
 
 ---
 
-## 6. Lệnh chạy & kiểm tra
+## 6. Tối ưu Desktop & Responsive Web (không ảnh hưởng iOS/Android)
+- **Responsive Hook (`src/hooks/use-web-layout.ts`) & Global CSS (`src/global.css`):** Tự động nhận diện viewport Web (`isWideWeb >= 768px`, `isDesktop >= 1024px`) và chia số cột động (Explore/Trending 2–5 cột, Library/History 1–3 cột) mà vẫn giữ nguyên 100% layout native iOS/Android. Dùng `useSyncExternalStore` để đồng bộ SSR (`"web": { "output": "server" }`) và Client, không còn lỗi React Hydration Mismatch.
+- **Desktop Sticky Top Nav (`src/components/navigation/web-top-nav.tsx`):** Thay thế floating bottom tab bar trên màn hình Web rộng (`>= 768px`), tích hợp chuyển tab, đổi nhanh Light/Dark theme, nút Sign In và Avatar.
+- **Home, Explore, Trending, Library, History, Auth:**
+  - Căn giữa theo `maxWidth: 1280px` (`460px` cho Auth).
+  - **Hero Banner Carousel (`src/components/home/hero-banner-carousel.tsx`):** Trên Web dùng track `Animated.View` + `withTiming` (`translateX`) để trượt slide mượt mà, có nút mũi tên Prev/Next, tạm dừng khi hover và tự động chuyển slide mỗi 3.5s.
+  - **Trending Now & Recently Updated:** Hiển thị gọn **1 hàng 5 item** trên desktop (`>= 1024px`).
+- **Bắt buộc đăng nhập cho Bookmark, Library, History & Continue Reading (đồng nhất Web + iOS/Android):**
+  - `src/context/library-context.tsx` tách cache theo từng user (`mangaapp:library_v2:<userId>`), xóa sạch dữ liệu và cache cũ khi đăng xuất/guest, và chặn `toggleBookmark` / `markChapterRead` / `removeHistoryEntry` khi chưa đăng nhập.
+  - `normalizeCoverUrl` trong `src/services/mangadex.ts` tự chuẩn hóa URL ảnh bìa giữa iOS (`https://uploads.mangadex.org/covers/...`) và Web (`/api/cover/...`) để tránh lỗi đen ảnh khi đồng bộ qua Supabase.
+  - Trang Home ẩn **Continue Reading** khi chưa đăng nhập; **Library** & **History** hiển thị thẻ yêu cầu đăng nhập; bấm **Bookmark** ở Comic Details khi chưa đăng nhập sẽ chuyển tới `/auth`.
+- **Comic Details & Profile:** Comic Details dùng Hero Card 2 cột + danh sách chương 2 cột trên desktop; Profile dùng bố cục 2 cột (Card hồ sơ bên trái, Favorite Genres / Reading Preferences / Appearance / Account bên phải), giữ nguyên toàn bộ các góp ý trước đó (không thêm lại Reader Background, giữ tách biệt Library & History, đồng bộ ngôn ngữ).
+- **Comic Reader:** Thanh toolbar căn giữa gọn gàng (`maxWidth: 896px` / `680px`), popover cài đặt (`src/components/reader/reader-settings-popover.tsx`) căn thẳng hàng với toolbar, khung đọc Webtoon mở rộng tới `820px` trên desktop, và hỗ trợ phím tắt bàn phím (`←`/`→` lật trang, `[`/`]` chuyển chương, `M` đổi chế độ đọc, `Space` ẩn/hiện thanh công cụ, `Esc` thoát).
+- **Deploy Web lên Vercel:** Đã thêm `api/index.js` (`expo-server/adapter/vercel`) và `vercel.json` (`buildCommand: npx expo export --platform web`, `outputDirectory: dist/client`). Chỉ cần import repo vào Vercel và thêm `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
+
+---
+
+## 7. Lệnh chạy & kiểm tra
 ```bash
 npx expo start        # Chạy dev server (Expo Go / Web localhost:8081)
 npx expo lint         # Kiểm tra ESLint (0 errors)

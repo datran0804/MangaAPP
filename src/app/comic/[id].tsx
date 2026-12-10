@@ -18,9 +18,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChapterRow } from '@/components/comic/chapter-row';
 import { DetailHeader } from '@/components/comic/detail-header';
 import { DetailSkeleton } from '@/components/comic/detail-skeleton';
+import { WebTopNav } from '@/components/navigation/web-top-nav';
 import { FontFamilies, Radius } from '@/constants/theme';
+import { useAuth } from '@/context/auth-context';
 import { useLibrary } from '@/context/library-context';
 import { useTheme } from '@/hooks/use-theme';
+import { useWebLayout } from '@/hooks/use-web-layout';
 import {
   fetchMangaById,
   fetchMangaChapters,
@@ -51,7 +54,9 @@ export default function ComicDetailScreen() {
   const colors = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { user } = useAuth();
   const { isBookmarked, toggleBookmark, readingProgress, markChapterRead } = useLibrary();
+  const { isWideWeb, isDesktop, containerMaxWidth, horizontalPadding } = useWebLayout();
 
   const [manga, setManga] = useState<MangaItem | null>(null);
   const [chapters, setChapters] = useState<ChapterItem[]>([]);
@@ -239,6 +244,16 @@ export default function ComicDetailScreen() {
   const progress = manga ? readingProgress[manga.id] : undefined;
   const bookmarked = manga ? isBookmarked(manga.id) : false;
 
+  const handleToggleBookmark = useCallback(() => {
+    if (!user) {
+      router.push('/auth' as never);
+      return;
+    }
+    if (manga) {
+      toggleBookmark(manga);
+    }
+  }, [manga, router, toggleBookmark, user]);
+
   const primaryChapter =
     (progress?.lastReadChapterId
       ? chapters.find((c) => c.id === progress.lastReadChapterId)
@@ -255,14 +270,16 @@ export default function ComicDetailScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <DetailHeader
-        isBookmarked={bookmarked}
-        onPressBack={() => router.back()}
-        onPressShare={handleShare}
-        onPressBookmark={() => {
-          if (manga) toggleBookmark(manga);
-        }}
-      />
+      {isWideWeb ? (
+        <WebTopNav />
+      ) : (
+        <DetailHeader
+          isBookmarked={bookmarked}
+          onPressBack={() => router.back()}
+          onPressShare={handleShare}
+          onPressBookmark={handleToggleBookmark}
+        />
+      )}
 
       {shareNotice ? (
         <View
@@ -270,7 +287,7 @@ export default function ComicDetailScreen() {
           style={[
             styles.toast,
             {
-              top: Math.max(insets.top, 10) + 64,
+              top: isWideWeb ? 76 : Math.max(insets.top, 10) + 64,
               backgroundColor: colors.card,
               borderColor: colors.border,
             },
@@ -284,8 +301,12 @@ export default function ComicDetailScreen() {
         contentContainerStyle={[
           styles.scrollContent,
           {
-            paddingTop: Math.max(insets.top, 12) + 74,
-            paddingBottom: insets.bottom + 36,
+            maxWidth: isWideWeb ? containerMaxWidth : undefined,
+            width: '100%',
+            alignSelf: 'center',
+            paddingHorizontal: horizontalPadding,
+            paddingTop: isWideWeb ? 24 : Math.max(insets.top, 12) + 74,
+            paddingBottom: isWideWeb ? 48 : insets.bottom + 36,
           },
         ]}>
         {loading ? (
@@ -299,9 +320,73 @@ export default function ComicDetailScreen() {
           </View>
         ) : (
           <>
+            {isWideWeb ? (
+              <View style={styles.webTopRow}>
+                <Pressable
+                  onPress={() => router.back()}
+                  style={({ pressed }) => [
+                    styles.webBackBtn,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                    pressed && styles.pressed,
+                  ]}>
+                  <MaterialIcons name="arrow-back-ios-new" size={15} color={colors.text} />
+                  <Text style={[styles.webBackText, { color: colors.text }]}>Back</Text>
+                </Pressable>
+
+                <View style={styles.webActionPills}>
+                  <Pressable
+                    onPress={handleShare}
+                    style={({ pressed }) => [
+                      styles.webActionBtn,
+                      { backgroundColor: colors.card, borderColor: colors.border },
+                      pressed && styles.pressed,
+                    ]}>
+                    <MaterialIcons name="ios-share" size={17} color={colors.textSecondary} />
+                    <Text style={[styles.webActionText, { color: colors.text }]}>Share</Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={handleToggleBookmark}
+                    style={({ pressed }) => [
+                      styles.webActionBtn,
+                      {
+                        backgroundColor: bookmarked ? colors.primaryFixed : colors.card,
+                        borderColor: bookmarked ? colors.primaryContainer : colors.border,
+                      },
+                      pressed && styles.pressed,
+                    ]}>
+                    <MaterialIcons
+                      name={bookmarked ? 'bookmark' : 'bookmark-border'}
+                      size={18}
+                      color={bookmarked ? colors.onPrimaryFixed : colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.webActionText,
+                        { color: bookmarked ? colors.onPrimaryFixed : colors.text },
+                      ]}>
+                      {bookmarked ? 'Bookmarked' : 'Bookmark'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
+
             {/* Hero Metadata Header */}
-            <View style={styles.heroRow}>
-              <View style={[styles.coverWrap, { backgroundColor: colors.surfaceContainer }]}>
+            <View
+              style={[
+                styles.heroRow,
+                isWideWeb && [
+                  styles.heroRowWide,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ],
+              ]}>
+              <View
+                style={[
+                  styles.coverWrap,
+                  isWideWeb && styles.coverWrapWide,
+                  { backgroundColor: colors.surfaceContainer },
+                ]}>
                 <Image
                   source={{ uri: manga.coverUrl }}
                   style={styles.cover}
@@ -317,7 +402,9 @@ export default function ComicDetailScreen() {
                   </Text>
                 </View>
 
-                <Text numberOfLines={3} style={[styles.title, { color: colors.text }]}>
+                <Text
+                  numberOfLines={3}
+                  style={[styles.title, isWideWeb && styles.titleWide, { color: colors.text }]}>
                   {displayTitle}
                 </Text>
 
@@ -504,18 +591,19 @@ export default function ComicDetailScreen() {
                   </Text>
                 </View>
               ) : (
-                <View style={styles.chapterList}>
+                <View style={[styles.chapterList, isDesktop && styles.chapterListWide]}>
                   {chapters.map((chapter) => {
                     const isLastRead = progress?.lastReadChapterId === chapter.id;
                     const isRead = Boolean(progress?.readChapterIds.includes(chapter.id));
                     return (
-                      <ChapterRow
-                        key={chapter.id}
-                        chapter={chapter}
-                        isLastRead={isLastRead}
-                        isRead={isRead}
-                        onPress={() => openChapter(chapter)}
-                      />
+                      <View key={chapter.id} style={isDesktop ? styles.chapterCellWide : undefined}>
+                        <ChapterRow
+                          chapter={chapter}
+                          isLastRead={isLastRead}
+                          isRead={isRead}
+                          onPress={() => openChapter(chapter)}
+                        />
+                      </View>
                     );
                   })}
 
@@ -560,6 +648,49 @@ const styles = StyleSheet.create({
     gap: 16,
     alignItems: 'flex-start',
   },
+  heroRowWide: {
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 24,
+    gap: 28,
+  },
+  webTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  webBackBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    height: 38,
+    borderRadius: Radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  webBackText: {
+    fontFamily: FontFamilies.semibold,
+    fontSize: 13,
+  },
+  webActionPills: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  webActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    height: 38,
+    borderRadius: Radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  webActionText: {
+    fontFamily: FontFamilies.semibold,
+    fontSize: 13,
+  },
   coverWrap: {
     width: 132,
     aspectRatio: 2 / 3,
@@ -577,6 +708,21 @@ const styles = StyleSheet.create({
       },
       default: {},
     }),
+  },
+  coverWrapWide: {
+    width: 210,
+  },
+  titleWide: {
+    fontSize: 28,
+    lineHeight: 35,
+  },
+  chapterListWide: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  chapterCellWide: {
+    width: '49.2%',
   },
   cover: {
     width: '100%',

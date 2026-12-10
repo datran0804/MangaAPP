@@ -13,8 +13,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExploreComicCard } from '@/components/explore/explore-comic-card';
+import { WebTopNav } from '@/components/navigation/web-top-nav';
 import { FontFamilies, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useWebLayout } from '@/hooks/use-web-layout';
 import { fetchMangaStatistics, searchManga } from '@/services/mangadex';
 import type { MangaItem } from '@/types/manga';
 
@@ -24,6 +26,7 @@ export default function TrendingScreen() {
   const colors = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { isWideWeb, containerMaxWidth, horizontalPadding, exploreCols } = useWebLayout();
 
   const [items, setItems] = useState<MangaItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -89,11 +92,16 @@ export default function TrendingScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      {isWideWeb ? <WebTopNav /> : null}
       <View
         style={[
           styles.header,
           {
-            paddingTop: Math.max(insets.top, 12) + 4,
+            maxWidth: isWideWeb ? containerMaxWidth : undefined,
+            width: '100%',
+            alignSelf: 'center',
+            paddingHorizontal: horizontalPadding,
+            paddingTop: isWideWeb ? 20 : Math.max(insets.top, 12) + 4,
             backgroundColor: colors.background,
             borderBottomColor: colors.border,
           },
@@ -118,14 +126,21 @@ export default function TrendingScreen() {
       </View>
 
       <FlatList
+        key={`trending-grid-${exploreCols}`}
         data={items}
-        numColumns={2}
+        numColumns={exploreCols}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         columnWrapperStyle={styles.columnRow}
         contentContainerStyle={[
           styles.listContent,
-          { paddingBottom: Math.max(insets.bottom, 16) + 24 },
+          {
+            maxWidth: isWideWeb ? containerMaxWidth : undefined,
+            width: '100%',
+            alignSelf: 'center',
+            paddingHorizontal: horizontalPadding,
+            paddingBottom: isWideWeb ? 48 : Math.max(insets.bottom, 16) + 24,
+          },
         ]}
         refreshControl={
           <RefreshControl
@@ -135,7 +150,7 @@ export default function TrendingScreen() {
           />
         }
         renderItem={({ item, index }) => (
-          <View style={styles.gridItem}>
+          <View style={[styles.gridItem, { maxWidth: `${100 / exploreCols}%` }]}>
             <ExploreComicCard
               manga={item}
               rank={index + 1}

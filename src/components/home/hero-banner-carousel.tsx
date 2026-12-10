@@ -6,10 +6,10 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import Animated, {
+  Easing,
   Extrapolation,
   interpolate,
   type SharedValue,
@@ -17,10 +17,12 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withTiming,
 } from 'react-native-reanimated';
 
 import { FontFamilies, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useWebLayout } from '@/hooks/use-web-layout';
 import type { MangaItem } from '@/types/manga';
 
 interface HeroBannerCarouselProps {
@@ -28,14 +30,16 @@ interface HeroBannerCarouselProps {
   onPressItem: (id: string) => void;
 }
 
-const BANNER_HEIGHT = 248;
 const AUTO_PLAY_MS = 3500;
 
 export function HeroBannerCarousel({ items, onPressItem }: HeroBannerCarouselProps) {
   const colors = useTheme();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, isWideWeb, isDesktop } = useWebLayout();
   const reducedMotion = useReducedMotion();
-  const bannerWidth = Math.max(280, Math.min(windowWidth - 32, 720));
+  const bannerHeight = isDesktop ? 340 : isWideWeb ? 288 : 248;
+  const bannerWidth = isWideWeb
+    ? Math.max(280, Math.min(windowWidth - 48, 1232))
+    : Math.max(280, Math.min(windowWidth - 32, 720));
 
   const scrollRef = useRef<Animated.ScrollView>(null);
   const scrollX = useSharedValue(0);
@@ -52,21 +56,41 @@ export function HeroBannerCarousel({ items, onPressItem }: HeroBannerCarouselPro
     (index: number) => {
       const clamped = Math.max(0, Math.min(index, items.length - 1));
       currentIndexRef.current = clamped;
-      scrollRef.current?.scrollTo({
-        x: clamped * bannerWidth,
-        animated: !reducedMotion,
-      });
+      if (Platform.OS === 'web') {
+        scrollX.set(
+          withTiming(clamped * bannerWidth, {
+            duration: reducedMotion ? 0 : 480,
+            easing: Easing.out(Easing.cubic),
+          })
+        );
+      } else {
+        scrollRef.current?.scrollTo({
+          x: clamped * bannerWidth,
+          animated: !reducedMotion,
+        });
+      }
     },
-    [bannerWidth, items.length, reducedMotion]
+    [bannerWidth, items.length, reducedMotion, scrollX]
   );
 
   useEffect(() => {
     currentIndexRef.current = 0;
-    scrollRef.current?.scrollTo({ x: 0, animated: false });
-  }, [items]);
+    if (Platform.OS === 'web') {
+      scrollX.set(0);
+    } else {
+      scrollRef.current?.scrollTo({ x: 0, animated: false });
+    }
+  }, [items, scrollX]);
 
   useEffect(() => {
-    if (reducedMotion || items.length <= 1) return;
+    if (Platform.OS === 'web') {
+      scrollX.set(currentIndexRef.current * bannerWidth);
+    }
+  }, [bannerWidth, scrollX]);
+
+  useEffect(() => {
+    if (items.length <= 1) return;
+    if (Platform.OS !== 'web' && reducedMotion) return;
 
     const timer = setInterval(() => {
       if (isInteractingRef.current) return;
@@ -77,40 +101,113 @@ export function HeroBannerCarousel({ items, onPressItem }: HeroBannerCarouselPro
     return () => clearInterval(timer);
   }, [items.length, reducedMotion, scrollToIndex]);
 
+  const webTrackStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ translateX: -scrollX.get() }],
+    };
+  }, []);
+
   if (items.length === 0) return null;
 
   return (
     <View style={styles.container}>
-      <Animated.ScrollView
-        ref={scrollRef}
-        horizontal
-        pagingEnabled
-        decelerationRate="fast"
-        showsHorizontalScrollIndicator={false}
-        scrollEventThrottle={16}
-        onScroll={onScroll}
-        onScrollBeginDrag={() => {
-          isInteractingRef.current = true;
-        }}
-        onMomentumScrollEnd={(event) => {
-          const nextIdx = Math.round(event.nativeEvent.contentOffset.x / bannerWidth);
-          currentIndexRef.current = Math.max(0, Math.min(nextIdx, items.length - 1));
-          isInteractingRef.current = false;
-        }}
-        style={{ width: bannerWidth }}
-        contentContainerStyle={styles.scrollContent}>
-        {items.map((item, index) => (
-          <HeroSlide
-            key={item.id}
-            item={item}
-            index={index}
-            bannerWidth={bannerWidth}
-            scrollX={scrollX}
-            reducedMotion={reducedMotion}
-            onPress={() => onPressItem(item.id)}
-          />
-        ))}
-      </Animated.ScrollView>
+      <View style={styles.stageWrap}>
+        {Platform.OS === 'web' ? (
+          <View style={{ width: bannerWidth, overflow: 'hidden', borderRadius: Radius.lg }}>
+            <Animated.View
+              style={[
+                { flexDirection: 'row', width: bannerWidth * items.length },
+                webTrackStyle,
+              ]}>
+              {items.map((item, index) => (
+                <HeroSlide
+                  key={item.id}
+                  item={item}
+                  index={index}
+                  bannerWidth={bannerWidth}
+                  bannerHeight={bannerHeight}
+                  isWideWeb={isWideWeb}
+                  isDesktop={isDesktop}
+                  scrollX={scrollX}
+                  reducedMotion={reducedMotion}
+                  onPress={() => onPressItem(item.id)}
+                  onHoverChange={(hovered) => {
+                    isInteractingRef.current = hovered;
+                  }}
+                />
+              ))}
+            </Animated.View>
+          </View>
+        ) : (
+          <Animated.ScrollView
+            ref={scrollRef}
+            horizontal
+            pagingEnabled
+            decelerationRate="fast"
+            showsHorizontalScrollIndicator={false}
+            scrollEventThrottle={16}
+            onScroll={onScroll}
+            onScrollBeginDrag={() => {
+              isInteractingRef.current = true;
+            }}
+            onMomentumScrollEnd={(event) => {
+              const nextIdx = Math.round(event.nativeEvent.contentOffset.x / bannerWidth);
+              currentIndexRef.current = Math.max(0, Math.min(nextIdx, items.length - 1));
+              isInteractingRef.current = false;
+            }}
+            style={{ width: bannerWidth }}
+            contentContainerStyle={styles.scrollContent}>
+            {items.map((item, index) => (
+              <HeroSlide
+                key={item.id}
+                item={item}
+                index={index}
+                bannerWidth={bannerWidth}
+                bannerHeight={bannerHeight}
+                isWideWeb={isWideWeb}
+                isDesktop={isDesktop}
+                scrollX={scrollX}
+                reducedMotion={reducedMotion}
+                onPress={() => onPressItem(item.id)}
+                onHoverChange={(hovered) => {
+                  isInteractingRef.current = hovered;
+                }}
+              />
+            ))}
+          </Animated.ScrollView>
+        )}
+
+        {isWideWeb && items.length > 1 ? (
+          <>
+            <Pressable
+              accessibilityLabel="Previous spotlight"
+              onPress={() => {
+                const prev = (currentIndexRef.current - 1 + items.length) % items.length;
+                scrollToIndex(prev);
+              }}
+              style={({ pressed }) => [
+                styles.arrowBtn,
+                styles.arrowLeft,
+                pressed && styles.arrowPressed,
+              ]}>
+              <MaterialIcons name="chevron-left" size={24} color="#FFFFFF" />
+            </Pressable>
+            <Pressable
+              accessibilityLabel="Next spotlight"
+              onPress={() => {
+                const next = (currentIndexRef.current + 1) % items.length;
+                scrollToIndex(next);
+              }}
+              style={({ pressed }) => [
+                styles.arrowBtn,
+                styles.arrowRight,
+                pressed && styles.arrowPressed,
+              ]}>
+              <MaterialIcons name="chevron-right" size={24} color="#FFFFFF" />
+            </Pressable>
+          </>
+        ) : null}
+      </View>
 
       {items.length > 1 ? (
         <View style={styles.dotsRow}>
@@ -135,18 +232,26 @@ interface HeroSlideProps {
   item: MangaItem;
   index: number;
   bannerWidth: number;
+  bannerHeight: number;
+  isWideWeb: boolean;
+  isDesktop: boolean;
   scrollX: SharedValue<number>;
   reducedMotion: boolean;
   onPress: () => void;
+  onHoverChange?: (hovered: boolean) => void;
 }
 
 function HeroSlide({
   item,
   index,
   bannerWidth,
+  bannerHeight,
+  isWideWeb,
+  isDesktop,
   scrollX,
   reducedMotion,
   onPress,
+  onHoverChange,
 }: HeroSlideProps) {
   const colors = useTheme();
 
@@ -202,8 +307,11 @@ function HeroSlide({
       <Animated.View style={[styles.cardOuter, cardAnimatedStyle]}>
         <Pressable
           onPress={onPress}
+          onHoverIn={() => onHoverChange?.(true)}
+          onHoverOut={() => onHoverChange?.(false)}
           style={({ pressed }) => [
             styles.card,
+            { height: bannerHeight },
             pressed && styles.cardPressed,
           ]}>
           <Animated.View style={[styles.bgWrap, bgParallaxStyle]} pointerEvents="none">
@@ -218,8 +326,21 @@ function HeroSlide({
           <View style={styles.scrimTop} pointerEvents="none" />
           <View style={styles.scrimBottom} pointerEvents="none" />
 
-          <Animated.View style={[styles.contentRow, fgParallaxStyle]}>
-            <View style={styles.coverWrap}>
+          <Animated.View
+            style={[
+              styles.contentRow,
+              isWideWeb && styles.contentRowWide,
+              fgParallaxStyle,
+            ]}>
+            <View
+              style={[
+                styles.coverWrap,
+                isDesktop
+                  ? styles.coverWrapDesktop
+                  : isWideWeb
+                    ? styles.coverWrapTablet
+                    : null,
+              ]}>
               <Image
                 source={{ uri: item.coverUrl }}
                 style={styles.cover}
@@ -251,10 +372,14 @@ function HeroSlide({
                   ) : null}
                 </View>
 
-                <Text numberOfLines={2} style={styles.title}>
+                <Text
+                  numberOfLines={2}
+                  style={[styles.title, isDesktop && styles.titleDesktop]}>
                   {item.title}
                 </Text>
-                <Text numberOfLines={2} style={styles.description}>
+                <Text
+                  numberOfLines={isWideWeb ? 3 : 2}
+                  style={[styles.description, isWideWeb && styles.descriptionWide]}>
                   {item.description || 'Discover this featured series on MangaApp.'}
                 </Text>
               </View>
@@ -336,6 +461,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
+  stageWrap: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  arrowBtn: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: -20,
+    width: 40,
+    height: 40,
+    borderRadius: Radius.full,
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
+  arrowLeft: {
+    left: 12,
+  },
+  arrowRight: {
+    right: 12,
+  },
+  arrowPressed: {
+    opacity: 0.75,
+  },
   scrollContent: {
     alignItems: 'center',
   },
@@ -343,7 +496,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   card: {
-    height: BANNER_HEIGHT,
+    height: 248,
     borderRadius: Radius.lg,
     overflow: 'hidden',
     backgroundColor: '#080E1A',
@@ -389,6 +542,11 @@ const styles = StyleSheet.create({
     gap: 14,
     alignItems: 'center',
   },
+  contentRowWide: {
+    paddingHorizontal: 56,
+    paddingVertical: 24,
+    gap: 24,
+  },
   coverWrap: {
     width: 112,
     aspectRatio: 3 / 4,
@@ -397,6 +555,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.22)',
     backgroundColor: '#121A2B',
+  },
+  coverWrapTablet: {
+    width: 136,
+    borderRadius: Radius.md,
+  },
+  coverWrapDesktop: {
+    width: 176,
+    borderRadius: Radius.md,
   },
   cover: {
     width: '100%',
@@ -443,12 +609,21 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     color: '#FFFFFF',
   },
+  titleDesktop: {
+    fontSize: 28,
+    lineHeight: 34,
+  },
   description: {
     fontFamily: FontFamilies.regular,
     fontSize: 12,
     lineHeight: 17,
     color: 'rgba(241, 245, 249, 0.85)',
     marginTop: 5,
+  },
+  descriptionWide: {
+    fontSize: 14,
+    lineHeight: 21,
+    maxWidth: 680,
   },
   ctaButton: {
     minHeight: 42,

@@ -35,6 +35,7 @@ export function ReaderTopToolbar({
       <View
         style={[
           styles.bar,
+          styles.topBarMax,
           {
             backgroundColor: colors.surfaceGlass,
             borderColor: colors.border,
@@ -113,6 +114,7 @@ export function ReaderBottomToolbar({
       <View
         style={[
           styles.bar,
+          styles.bottomBarMax,
           {
             backgroundColor: colors.surfaceGlass,
             borderColor: colors.border,
@@ -204,6 +206,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    width: '100%',
+    alignSelf: 'center',
     borderRadius: Radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 8,
@@ -221,6 +225,12 @@ const styles = StyleSheet.create({
       },
       default: {},
     }),
+  },
+  topBarMax: {
+    maxWidth: 896,
+  },
+  bottomBarMax: {
+    maxWidth: 680,
   },
   titleCenter: {
     flex: 1,

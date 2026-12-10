@@ -9,9 +9,10 @@ import type { MangaItem } from '@/types/manga';
 interface TrendingCardProps {
   item: MangaItem;
   onPress: () => void;
+  fluid?: boolean;
 }
 
-export function TrendingCard({ item, onPress }: TrendingCardProps) {
+export function TrendingCard({ item, onPress, fluid }: TrendingCardProps) {
   const colors = useTheme();
 
   return (
@@ -19,6 +20,7 @@ export function TrendingCard({ item, onPress }: TrendingCardProps) {
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
+        fluid && styles.cardFluid,
         { backgroundColor: colors.card, borderColor: colors.border },
         pressed && styles.pressed,
       ]}>
@@ -68,6 +70,10 @@ const styles = StyleSheet.create({
       },
       default: {},
     }),
+  },
+  cardFluid: {
+    width: '100%',
+    flex: 1,
   },
   pressed: {
     opacity: 0.88,

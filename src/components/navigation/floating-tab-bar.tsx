@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FontFamilies, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useWebLayout } from '@/hooks/use-web-layout';
 
 interface TabBarProps {
   state: {
@@ -30,6 +31,11 @@ const TAB_CONFIG: Record<string, { label: string; icon: keyof typeof MaterialIco
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const colors = useTheme();
   const insets = useSafeAreaInsets();
+  const { isWideWeb } = useWebLayout();
+
+  if (isWideWeb) {
+    return null;
+  }
 
   return (
     <View
