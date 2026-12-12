@@ -1,3 +1,5 @@
+import { isAllowedProxyRequest } from '@/lib/proxy-guard';
+
 const ALLOWED_MANGADEX_PATHS = [
   /^manga$/,
   /^manga\/[0-9a-f-]{36}$/i,
@@ -11,6 +13,9 @@ export async function GET(
   request: Request,
   { path }: { path: string | string[] }
 ) {
+  if (!isAllowedProxyRequest(request)) {
+    return new Response('Forbidden', { status: 403 });
+  }
   const joinedPath = (Array.isArray(path) ? path.join('/') : path).replace(/^\/+/, '');
   if (
     !joinedPath ||

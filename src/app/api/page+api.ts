@@ -1,4 +1,9 @@
+import { isAllowedProxyRequest } from '@/lib/proxy-guard';
+
 export async function GET(request: Request) {
+  if (!isAllowedProxyRequest(request)) {
+    return new Response('Forbidden', { status: 403 });
+  }
   const rawUrl = new URL(request.url).searchParams.get('url');
   if (!rawUrl) {
     return new Response('Missing url parameter', { status: 400 });

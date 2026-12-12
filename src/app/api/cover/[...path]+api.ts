@@ -1,7 +1,12 @@
+import { isAllowedProxyRequest } from '@/lib/proxy-guard';
+
 export async function GET(
-  _request: Request,
+  request: Request,
   { path }: { path: string | string[] }
 ) {
+  if (!isAllowedProxyRequest(request)) {
+    return new Response('Forbidden', { status: 403 });
+  }
   const joinedPath = (Array.isArray(path) ? path.join('/') : path).replace(/^\/+/, '');
   if (
     !joinedPath ||
