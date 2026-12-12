@@ -1,4 +1,5 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -73,6 +74,7 @@ export default function ComicReaderScreen() {
 
   const listRef = useRef<FlatList<string>>(null);
   const pageHeightsRef = useRef<number[]>([]);
+  const prefetchedUrlsRef = useRef<Set<string>>(new Set());
   const canvasWidth = isWideWeb
     ? Math.min(windowWidth - 32, 820)
     : Math.min(windowWidth, 680);
@@ -82,6 +84,7 @@ export default function ComicReaderScreen() {
     if (!activeChapterId) return;
     let active = true;
     pageHeightsRef.current = [];
+    prefetchedUrlsRef.current.clear();
 
     fetchChapterPages(activeChapterId, quality)
       .then((res) => {
@@ -102,6 +105,23 @@ export default function ComicReaderScreen() {
       active = false;
     };
   }, [activeChapterId, quality]);
+
+  useEffect(() => {
+    if (pages.length === 0) return;
+    const startIdx = Math.max(0, currentPage - 1);
+    const endIdx = Math.min(pages.length, currentPage + 5);
+    const toPrefetch: string[] = [];
+    for (let i = startIdx; i < endIdx; i += 1) {
+      const url = pages[i];
+      if (url && !prefetchedUrlsRef.current.has(url)) {
+        prefetchedUrlsRef.current.add(url);
+        toPrefetch.push(url);
+      }
+    }
+    if (toPrefetch.length > 0) {
+      void Image.prefetch(toPrefetch).catch(() => {});
+    }
+  }, [pages, currentPage]);
 
   const effectiveLang = language && language !== 'all' ? language : 'en';
 
@@ -351,6 +371,7 @@ export default function ComicReaderScreen() {
             data={pages}
             horizontal
             pagingEnabled
+            windowSize={5}
             keyExtractor={(item, idx) => `${activeChapterId}-${idx}-${item}`}
             showsHorizontalScrollIndicator={false}
             getItemLayout={(_, index) => ({
@@ -394,6 +415,8 @@ export default function ComicReaderScreen() {
           key="webtoon"
           ref={listRef}
           data={pages}
+          initialNumToRender={4}
+          windowSize={7}
           keyExtractor={(item, idx) => `${activeChapterId}-${idx}-${item}`}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.listContent}
