@@ -18,10 +18,12 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
+drop policy if exists "Users can view own profile" on public.profiles;
 create policy "Users can view own profile"
   on public.profiles for select
   using (auth.uid() = id);
 
+drop policy if exists "Users can insert own profile" on public.profiles;
 create policy "Users can insert own profile"
   on public.profiles for insert
   with check (auth.uid() = id);
@@ -69,14 +71,23 @@ create table if not exists public.bookmarks (
 
 alter table public.bookmarks enable row level security;
 
+drop policy if exists "Users can view own bookmarks" on public.bookmarks;
 create policy "Users can view own bookmarks"
   on public.bookmarks for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert own bookmarks" on public.bookmarks;
 create policy "Users can insert own bookmarks"
   on public.bookmarks for insert
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users can update own bookmarks" on public.bookmarks;
+create policy "Users can update own bookmarks"
+  on public.bookmarks for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can delete own bookmarks" on public.bookmarks;
 create policy "Users can delete own bookmarks"
   on public.bookmarks for delete
   using (auth.uid() = user_id);
@@ -96,10 +107,12 @@ create table if not exists public.reading_history (
 
 alter table public.reading_history enable row level security;
 
+drop policy if exists "Users can view own reading history" on public.reading_history;
 create policy "Users can view own reading history"
   on public.reading_history for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can upsert own reading history" on public.reading_history;
 create policy "Users can upsert own reading history"
   on public.reading_history for insert
   with check (auth.uid() = user_id);
@@ -110,6 +123,7 @@ create policy "Users can update own reading history"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users can delete own reading history" on public.reading_history;
 create policy "Users can delete own reading history"
   on public.reading_history for delete
   using (auth.uid() = user_id);
@@ -127,10 +141,12 @@ on conflict (id) do update set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
+drop policy if exists "Avatar images are publicly accessible" on storage.objects;
 create policy "Avatar images are publicly accessible"
   on storage.objects for select
   using (bucket_id = 'avatars');
 
+drop policy if exists "Users can upload own avatar" on storage.objects;
 create policy "Users can upload own avatar"
   on storage.objects for insert
   to authenticated
@@ -152,6 +168,7 @@ create policy "Users can update own avatar"
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 
+drop policy if exists "Users can delete own avatar" on storage.objects;
 create policy "Users can delete own avatar"
   on storage.objects for delete
   to authenticated

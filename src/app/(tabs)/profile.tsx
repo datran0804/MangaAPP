@@ -19,7 +19,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FontFamilies, Radius } from '@/constants/theme';
-import { useAuth } from '@/context/auth-context';
+import { getAvatarSource, useAuth } from '@/context/auth-context';
 import { useLibrary } from '@/context/library-context';
 import { useTheme } from '@/hooks/use-theme';
 import { useWebLayout } from '@/hooks/use-web-layout';
@@ -142,7 +142,7 @@ export default function ProfileScreen() {
           <View style={styles.avatarWrap}>
             <View style={[styles.avatarRing, { backgroundColor: colors.primaryFixed }]}>
               <Image
-                source={{ uri: profile.avatarUrl }}
+                source={getAvatarSource(profile.avatarUrl)}
                 style={styles.avatar}
                 contentFit="cover"
                 transition={200}
@@ -367,7 +367,7 @@ export default function ProfileScreen() {
 
             <View style={styles.modalAvatarRow}>
               <Image
-                source={{ uri: profile.avatarUrl }}
+                source={getAvatarSource(profile.avatarUrl)}
                 style={[styles.modalAvatar, { backgroundColor: colors.surfaceContainer }]}
                 contentFit="cover"
               />

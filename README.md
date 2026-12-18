@@ -1,56 +1,57 @@
-# Welcome to your Expo app 👋
+# MangaApp
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A cross-platform manga reader built with **Expo Router** (iOS, Android, and Web), powered by the **MangaDex API** and **Supabase** for authentication, bookmarks, reading history, and profile sync.
 
-## Get started
+## Features
 
-1. Install dependencies
+- **Home & Discovery:** Spotlight carousel, trending titles, recently updated chapters, and genre/status filtering.
+- **Comic Details:** Localized titles/descriptions, chapter list with language switcher and sort order, bookmarking.
+- **Reader:** Webtoon (vertical scroll) and Manga (paged) modes, auto-hiding toolbars, chapter picker modal, and reading progress tracking.
+- **Cloud Sync (Supabase):** Optional sign-in/sign-up, profile & avatar upload, bi-directional bookmark and reading history sync across devices.
+- **Web Proxy (Expo Server / Vercel):** Built-in `/api/mangadex`, `/api/cover`, and `/api/page` routes with SSRF allowlisting, timeout handling, and edge caching.
+
+## Getting Started
+
+1. **Install dependencies**
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. **Configure environment variables** (optional for guest browsing; required for auth & cloud sync)
 
    ```bash
-   npx expo start
+   cp .env.example .env
    ```
 
-In the output, you'll find options to open the app in a
+   Fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+3. **Set up Supabase** (if using auth & sync)
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+   Run the contents of [`supabase/schema.sql`](./supabase/schema.sql) in **Supabase Dashboard -> SQL Editor -> New Query**.
 
-## Get a fresh project
+4. **Start the app**
 
-When you're ready, run:
+   ```bash
+   npm start
+   ```
 
-```bash
-npm run reset-project
-```
+   Or target a specific platform:
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+   ```bash
+   npm run web
+   npm run ios
+   npm run android
+   ```
 
-### Other setup steps
+## Scripts
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+- `npm start` — Start Expo dev server
+- `npm run web` / `ios` / `android` — Launch on a specific platform
+- `npm run lint` — Run ESLint (`expo lint`)
+- `npm run typecheck` — Run TypeScript type checking (`tsc --noEmit`)
+- `npm test` — Run unit tests (`node --test tests/*.test.ts`)
 
-## Learn more
+## Deployment (Web / Vercel)
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The project is configured for Vercel via `vercel.json` and `api/index.js` (`expo export --platform web` with server output). Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in your Vercel project environment variables.

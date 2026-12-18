@@ -330,18 +330,76 @@ function buildQuery(pairs: [string, string | number][]): string {
     .join('&');
 }
 
-async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(url, {
-    signal,
-    headers: {
-      Accept: 'application/json',
-      ...(Platform.OS !== 'web' ? { 'User-Agent': 'MangaApp/1.0' } : {}),
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`MangaDex API error (${res.status})`);
+const CACHE_MAX_ENTRIES = 100;
+const DEFAULT_CACHE_TTL_MS = 60_000;
+const TAG_CACHE_TTL_MS = 3_600_000;
+
+interface CacheEntry {
+  expiresAt: number;
+  data: unknown;
+}
+
+const responseCache = new Map<string, CacheEntry>();
+const inflightRequests = new Map<string, Promise<unknown>>();
+
+function getCacheTtlMs(url: string): number {
+  if (url.includes('/at-home/server/')) return 0;
+  if (url.includes('/manga/tag')) return TAG_CACHE_TTL_MS;
+  return DEFAULT_CACHE_TTL_MS;
+}
+
+async function fetchJson<T>(
+  url: string,
+  signal?: AbortSignal,
+  options?: { bypassCache?: boolean }
+): Promise<T> {
+  const ttlMs = options?.bypassCache ? 0 : getCacheTtlMs(url);
+  const canUseCache = ttlMs > 0 && !signal;
+
+  if (canUseCache) {
+    const cached = responseCache.get(url);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data as T;
+    }
+    const inflight = inflightRequests.get(url);
+    if (inflight) {
+      return (await inflight) as T;
+    }
   }
-  return (await res.json()) as T;
+
+  const requestPromise = (async () => {
+    const res = await fetch(url, {
+      signal,
+      headers: {
+        Accept: 'application/json',
+        ...(Platform.OS !== 'web' ? { 'User-Agent': 'MangaApp/1.0' } : {}),
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`MangaDex API error (${res.status})`);
+    }
+    const data = (await res.json()) as T;
+    if (ttlMs > 0) {
+      if (responseCache.size >= CACHE_MAX_ENTRIES) {
+        const oldestKey = responseCache.keys().next().value;
+        if (oldestKey !== undefined) responseCache.delete(oldestKey);
+      }
+      responseCache.set(url, { expiresAt: Date.now() + ttlMs, data });
+    }
+    return data;
+  })();
+
+  if (canUseCache) {
+    inflightRequests.set(url, requestPromise);
+  }
+
+  try {
+    return await requestPromise;
+  } finally {
+    if (canUseCache) {
+      inflightRequests.delete(url);
+    }
+  }
 }
 
 export async function fetchMangaStatistics(
@@ -380,7 +438,10 @@ function shuffleItems<T>(list: T[]): T[] {
   return copy;
 }
 
-export async function fetchHomeFeed(signal?: AbortSignal): Promise<HomeFeedData> {
+export async function fetchHomeFeed(
+  signal?: AbortSignal,
+  bypassCache = false
+): Promise<HomeFeedData> {
   const popularUrl = `${MANGADEX_API}/manga?${buildQuery([
     ['limit', 36],
     ['includes[]', 'cover_art'],
@@ -401,8 +462,8 @@ export async function fetchHomeFeed(signal?: AbortSignal): Promise<HomeFeedData>
   ])}`;
 
   const [popularRes, latestRes] = await Promise.all([
-    fetchJson<MangaDexListResponse>(popularUrl, signal),
-    fetchJson<MangaDexListResponse>(latestUrl, signal),
+    fetchJson<MangaDexListResponse>(popularUrl, signal, { bypassCache }),
+    fetchJson<MangaDexListResponse>(latestUrl, signal, { bypassCache }),
   ]);
 
   const allPopular = popularRes.data

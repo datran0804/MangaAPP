@@ -59,14 +59,34 @@ interface LibraryContextValue {
 
 const LibraryContext = createContext<LibraryContextValue | null>(null);
 
+function parseTimestampMs(value?: string | null): number {
+  if (!value) return 0;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+interface LocalLibrarySnapshot {
+  bookmarkedIds: string[];
+  bookmarkedManga: Record<string, MangaItem>;
+  readingProgress: Record<string, ReadingProgressEntry>;
+}
+
 export function LibraryProvider({ children }: { children: ReactNode }) {
-  const { user, loading: authLoading, profile, updateProfile } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
   const [bookmarkedManga, setBookmarkedManga] = useState<Record<string, MangaItem>>({});
   const [readingProgress, setReadingProgress] = useState<Record<string, ReadingProgressEntry>>({});
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const prevUserIdRef = useRef<string | null>(null);
+  const stateRef = useRef<LocalLibrarySnapshot>({
+    bookmarkedIds: [],
+    bookmarkedManga: {},
+    readingProgress: {},
+  });
+  useEffect(() => {
+    stateRef.current = { bookmarkedIds, bookmarkedManga, readingProgress };
+  }, [bookmarkedIds, bookmarkedManga, readingProgress]);
 
   const persistLocal = useCallback(
     async (
@@ -87,7 +107,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     [user]
   );
 
-  const syncNow = useCallback(async () => {
+  const syncNow = useCallback(async (localOverride?: LocalLibrarySnapshot) => {
     if (!supabase || !user) return;
     setSyncing(true);
     try {
@@ -111,8 +131,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
       setSyncError(null);
 
-      let mergedIds = [...bookmarkedIds];
-      const mergedMap = { ...bookmarkedManga };
+      const baseSnapshot = localOverride ?? stateRef.current;
+      let mergedIds = [...baseSnapshot.bookmarkedIds];
+      const mergedMap = { ...baseSnapshot.bookmarkedManga };
 
       if (bmRes.data) {
         const remoteIds = new Set(bmRes.data.map((r) => r.manga_id));
@@ -161,25 +182,74 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         setBookmarkedManga(mergedMap);
       }
 
-      const mergedProgress = { ...readingProgress };
+      const mergedProgress = { ...baseSnapshot.readingProgress };
       if (histRes.data) {
+        const remoteMap = new Map(histRes.data.map((r) => [r.manga_id, r]));
+        const toUpsert: {
+          user_id: string;
+          manga_id: string;
+          chapter_id: string;
+          chapter_label: string;
+          manga_title: string;
+          cover_url: string;
+          read_chapter_ids: string[];
+          updated_at: string;
+        }[] = [];
+
         for (const row of histRes.data) {
           const existing = mergedProgress[row.manga_id];
+          const remoteReadIds = Array.isArray(row.read_chapter_ids) ? row.read_chapter_ids : [];
           const combinedReadIds = Array.from(
-            new Set([
-              ...(existing?.readChapterIds ?? []),
-              ...(Array.isArray(row.read_chapter_ids) ? row.read_chapter_ids : []),
-            ])
+            new Set([...(existing?.readChapterIds ?? []), ...remoteReadIds])
           );
-          mergedProgress[row.manga_id] = {
-            lastReadChapterId: row.chapter_id,
-            lastReadChapterLabel: row.chapter_label,
+          const localTs = parseTimestampMs(existing?.updatedAt);
+          const remoteTs = parseTimestampMs(row.updated_at);
+          const localIsNewer = Boolean(existing) && localTs > remoteTs;
+
+          const nextEntry: ReadingProgressEntry = {
+            lastReadChapterId: localIsNewer ? existing.lastReadChapterId : row.chapter_id,
+            lastReadChapterLabel: localIsNewer ? existing.lastReadChapterLabel : row.chapter_label,
             readChapterIds: combinedReadIds,
-            mangaTitle: row.manga_title || existing?.mangaTitle,
-            coverUrl: normalizeCoverUrl(row.cover_url) || existing?.coverUrl,
-            updatedAt: row.updated_at ?? existing?.updatedAt,
+            mangaTitle: (localIsNewer ? existing.mangaTitle : row.manga_title) || existing?.mangaTitle || row.manga_title,
+            coverUrl: normalizeCoverUrl(localIsNewer ? existing.coverUrl : row.cover_url) || normalizeCoverUrl(row.cover_url) || existing?.coverUrl,
+            genres: existing?.genres,
+            updatedAt: localIsNewer ? existing.updatedAt : (row.updated_at ?? existing?.updatedAt),
           };
+          mergedProgress[row.manga_id] = nextEntry;
+
+          if (localIsNewer || combinedReadIds.length > remoteReadIds.length) {
+            toUpsert.push({
+              user_id: user.id,
+              manga_id: row.manga_id,
+              chapter_id: nextEntry.lastReadChapterId,
+              chapter_label: nextEntry.lastReadChapterLabel,
+              manga_title: nextEntry.mangaTitle ?? '',
+              cover_url: nextEntry.coverUrl ?? '',
+              read_chapter_ids: nextEntry.readChapterIds,
+              updated_at: nextEntry.updatedAt ?? new Date().toISOString(),
+            });
+          }
         }
+
+        for (const [mangaId, entry] of Object.entries(baseSnapshot.readingProgress)) {
+          if (!remoteMap.has(mangaId)) {
+            toUpsert.push({
+              user_id: user.id,
+              manga_id: mangaId,
+              chapter_id: entry.lastReadChapterId,
+              chapter_label: entry.lastReadChapterLabel,
+              manga_title: entry.mangaTitle ?? '',
+              cover_url: entry.coverUrl ?? '',
+              read_chapter_ids: entry.readChapterIds,
+              updated_at: entry.updatedAt ?? new Date().toISOString(),
+            });
+          }
+        }
+
+        if (toUpsert.length > 0) {
+          await supabase.from('reading_history').upsert(toUpsert);
+        }
+
         setReadingProgress(mergedProgress);
       }
 
@@ -187,7 +257,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     } finally {
       setSyncing(false);
     }
-  }, [bookmarkedIds, bookmarkedManga, persistLocal, readingProgress, user]);
+  }, [persistLocal, user]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -196,13 +266,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     if (user && supabase) {
       prevUserIdRef.current = user.id;
       let active = true;
+      let loadedSnapshot: LocalLibrarySnapshot | undefined;
       AsyncStorage.getItem(getStorageKey(user.id))
         .then((raw) => {
           if (!active || !raw) return;
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed.bookmarkedIds)) setBookmarkedIds(parsed.bookmarkedIds);
+          const nextIds: string[] = Array.isArray(parsed.bookmarkedIds) ? parsed.bookmarkedIds : [];
+          const normalizedMap: Record<string, MangaItem> = {};
           if (parsed.bookmarkedManga) {
-            const normalizedMap: Record<string, MangaItem> = {};
             for (const [k, v] of Object.entries(parsed.bookmarkedManga as Record<string, MangaItem>)) {
               normalizedMap[k] = {
                 ...v,
@@ -210,10 +281,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
                 thumbUrl: normalizeCoverUrl(v.thumbUrl || v.coverUrl),
               };
             }
-            setBookmarkedManga(normalizedMap);
           }
+          const normalizedProg: Record<string, ReadingProgressEntry> = {};
           if (parsed.readingProgress) {
-            const normalizedProg: Record<string, ReadingProgressEntry> = {};
             for (const [k, v] of Object.entries(
               parsed.readingProgress as Record<string, ReadingProgressEntry>
             )) {
@@ -222,13 +292,21 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
                 coverUrl: normalizeCoverUrl(v.coverUrl),
               };
             }
-            setReadingProgress(normalizedProg);
           }
+          loadedSnapshot = {
+            bookmarkedIds: nextIds,
+            bookmarkedManga: normalizedMap,
+            readingProgress: normalizedProg,
+          };
+          stateRef.current = loadedSnapshot;
+          setBookmarkedIds(nextIds);
+          setBookmarkedManga(normalizedMap);
+          setReadingProgress(normalizedProg);
         })
         .catch(() => {})
         .finally(() => {
           if (active) {
-            void syncNow();
+            void syncNow(loadedSnapshot);
           }
         });
       return () => {
@@ -248,7 +326,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       prevUserIdRef.current = null;
       void AsyncStorage.removeItem(getStorageKey(null));
     }
-  }, [authLoading, user]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [authLoading, syncNow, user]);
 
   const toggleBookmark = useCallback(
     (manga: MangaItem) => {
@@ -396,14 +474,6 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       .sort((a, b) => b.count - a.count)
       .slice(0, 6);
   }, [bookmarkedManga, readingProgress]);
-
-  useEffect(() => {
-    if (topReadGenres.length === 0) return;
-    const nextGenres = topReadGenres.map((g) => g.genre);
-    if (nextGenres.join('|') !== profile.favoriteGenres.join('|')) {
-      void updateProfile({ favoriteGenres: nextGenres });
-    }
-  }, [topReadGenres, profile.favoriteGenres, updateProfile]);
 
   return (
     <LibraryContext.Provider

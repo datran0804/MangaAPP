@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FontFamilies, Radius } from '@/constants/theme';
-import { useAuth } from '@/context/auth-context';
+import { getAvatarSource, useAuth } from '@/context/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 
 interface HomeHeaderProps {
@@ -39,7 +39,7 @@ export function HomeHeader({ onPressProfile }: HomeHeaderProps) {
           pressed && styles.pressed,
         ]}>
         <Image
-          source={{ uri: profile.avatarUrl }}
+          source={getAvatarSource(profile.avatarUrl)}
           style={styles.avatarImage}
           contentFit="cover"
           transition={200}
