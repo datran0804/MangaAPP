@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { FontFamilies, Radius } from '@/constants/theme';
-import { useAuth } from '@/context/auth-context';
+import { getAvatarSource, useAuth } from '@/context/auth-context';
 import { useResolvedColorScheme, useTheme } from '@/hooks/use-theme';
 
 const NAV_ITEMS: {
@@ -137,7 +137,7 @@ export function WebTopNav() {
               pressed && styles.pressed,
             ]}>
             <Image
-              source={{ uri: profile.avatarUrl }}
+              source={getAvatarSource(profile.avatarUrl)}
               style={styles.avatarImg}
               contentFit="cover"
               transition={200}

@@ -42,3 +42,6 @@ example
 # generated native folders
 /ios
 /android
+
+# stitch design exports
+.stitch/designs/

@@ -62,7 +62,7 @@ export default function HomeScreen() {
     setError(null);
 
     try {
-      const data = await fetchHomeFeed();
+      const data = await fetchHomeFeed(undefined, isRefresh);
       setFeed(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải dữ liệu từ MangaDex');

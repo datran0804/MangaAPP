@@ -7,8 +7,13 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 const GUEST_PROFILE_KEY = 'mangaapp:guest_profile_v1';
 
-export const DEFAULT_AVATAR_URL =
-  'https://lh3.googleusercontent.com/aida-public/AB6AXuCa5a4NBlwvSCazOkv3bN492e-aNACpU82nBOdBNujwefAWk4Z7d4V1Ji031ZlhsqFS-CbW4XCZmVTnFM-fuMozjbAimdai3pohRJGGlaRogBrSXYgkxpjGn8TXfgLMLZ-yjq_OFB0nERTGdWVVyhBUHalb8Lz1fX93siIWsy8ZGFHK2EHJZlnmFq3i8RGvjeD91qe2bDPt8jaBPgpzbTBzQpntnFMcwWBc1jQ4UMGquuZ-JjuhqZpM6YT9fQMJtA';
+export const DEFAULT_AVATAR_URL = '';
+export const DEFAULT_AVATAR_SOURCE = require('@/assets/images/icon.png');
+
+export function getAvatarSource(avatarUrl?: string | null) {
+  const trimmed = avatarUrl?.trim();
+  return trimmed ? { uri: trimmed } : DEFAULT_AVATAR_SOURCE;
+}
 
 export interface UserProfile {
   id: string;

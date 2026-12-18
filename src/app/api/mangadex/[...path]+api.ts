@@ -31,20 +31,39 @@ export async function GET(
   const search = new URL(request.url).search;
   const targetUrl = `https://api.mangadex.org/${joinedPath}${search}`;
 
-  const upstream = await fetch(targetUrl, {
-    redirect: 'error',
-    signal: AbortSignal.timeout(15000),
-    headers: {
-      Accept: 'application/json',
-      'User-Agent': 'MangaApp/1.0',
-    },
-  });
+  let upstream: Response;
+  try {
+    upstream = await fetch(targetUrl, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(15000),
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': 'MangaApp/1.0',
+      },
+    });
+  } catch (err) {
+    if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+      return new Response('Upstream timeout', { status: 504 });
+    }
+    return new Response('Upstream fetch failed', { status: 502 });
+  }
+
+  const headers: Record<string, string> = {
+    'Content-Type': upstream.headers.get('content-type') ?? 'application/json',
+    'X-Content-Type-Options': 'nosniff',
+  };
+  if (upstream.ok) {
+    if (/^manga\/tag$/.test(joinedPath)) {
+      headers['Cache-Control'] = 'public, s-maxage=86400, stale-while-revalidate=604800';
+    } else if (/^at-home\/server\//i.test(joinedPath)) {
+      headers['Cache-Control'] = 'no-store';
+    } else {
+      headers['Cache-Control'] = 'public, s-maxage=60, stale-while-revalidate=300';
+    }
+  }
 
   return new Response(upstream.body, {
     status: upstream.status,
-    headers: {
-      'Content-Type': upstream.headers.get('content-type') ?? 'application/json',
-      'X-Content-Type-Options': 'nosniff',
-    },
+    headers,
   });
 }

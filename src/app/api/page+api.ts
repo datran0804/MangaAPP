@@ -27,13 +27,21 @@ export async function GET(request: Request) {
     return new Response('Disallowed host', { status: 400 });
   }
 
-  const upstream = await fetch(parsed.toString(), {
-    redirect: 'error',
-    signal: AbortSignal.timeout(15000),
-    headers: {
-      'User-Agent': 'MangaApp/1.0',
-    },
-  });
+  let upstream: Response;
+  try {
+    upstream = await fetch(parsed.toString(), {
+      redirect: 'error',
+      signal: AbortSignal.timeout(15000),
+      headers: {
+        'User-Agent': 'MangaApp/1.0',
+      },
+    });
+  } catch (err) {
+    if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+      return new Response('Upstream timeout', { status: 504 });
+    }
+    return new Response('Upstream fetch failed', { status: 502 });
+  }
 
   const contentType = upstream.headers.get('content-type') ?? '';
   if (upstream.ok && contentType && !contentType.toLowerCase().startsWith('image/')) {

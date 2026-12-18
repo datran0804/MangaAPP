@@ -1,14 +1,23 @@
-function isHostAllowed(rawHeader: string, requestHost: string): boolean {
+function isHostAllowed(
+  rawHeader: string,
+  requestHost: string,
+  allowLocalhost: boolean
+): boolean {
   try {
     const headerHost = new URL(rawHeader).host.toLowerCase();
     const expectedHost = requestHost.toLowerCase();
-    return headerHost === expectedHost || headerHost.startsWith('localhost:');
+    if (headerHost === expectedHost) return true;
+    return allowLocalhost && headerHost.startsWith('localhost:');
   } catch {
     return false;
   }
 }
 
-export function isAllowedProxyRequest(request: Request): boolean {
+export function isAllowedProxyRequest(
+  request: Request,
+  options?: { allowLocalhost?: boolean }
+): boolean {
+  const allowLocalhost = options?.allowLocalhost ?? process.env.NODE_ENV !== 'production';
   const secFetchSite = request.headers.get('sec-fetch-site')?.toLowerCase();
   if (secFetchSite === 'cross-site') {
     return false;
@@ -22,12 +31,12 @@ export function isAllowedProxyRequest(request: Request): boolean {
   }
 
   const origin = request.headers.get('origin');
-  if (origin && !isHostAllowed(origin, requestHost)) {
+  if (origin && !isHostAllowed(origin, requestHost, allowLocalhost)) {
     return false;
   }
 
   const referer = request.headers.get('referer');
-  if (referer && !isHostAllowed(referer, requestHost)) {
+  if (referer && !isHostAllowed(referer, requestHost, allowLocalhost)) {
     return false;
   }
 
