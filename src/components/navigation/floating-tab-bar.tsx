@@ -1,8 +1,15 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FontFamilies, Radius } from '@/constants/theme';
+import { FontFamilies } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWebLayout } from '@/hooks/use-web-layout';
 
@@ -32,10 +39,39 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: T
   const colors = useTheme();
   const insets = useSafeAreaInsets();
   const { isWideWeb } = useWebLayout();
+  const reducedMotion = useReducedMotion();
+  const [trackWidth, setTrackWidth] = useState(0);
+  const indicatorX = useSharedValue(0);
+
+  const tabCount = Math.max(1, state.routes.length);
+  const tabWidth = trackWidth > 0 ? trackWidth / tabCount : 0;
+
+  useEffect(() => {
+    if (tabWidth <= 0) return;
+    const targetX = state.index * tabWidth;
+    indicatorX.set(
+      reducedMotion
+        ? targetX
+        : withSpring(targetX, { damping: 20, stiffness: 240, mass: 0.7 })
+    );
+  }, [indicatorX, reducedMotion, state.index, tabWidth]);
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: indicatorX.get() }],
+  }));
 
   if (isWideWeb) {
     return null;
   }
+
+  const webGlassStyle: ViewStyle | undefined =
+    Platform.OS === 'web'
+      ? ({
+          backdropFilter: 'blur(20px) saturate(160%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+          boxShadow: '0 10px 30px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.25)',
+        } as unknown as ViewStyle)
+      : undefined;
 
   return (
     <View
@@ -53,62 +89,80 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: T
             backgroundColor: colors.surfaceGlass,
             borderColor: colors.border,
           },
+          webGlassStyle,
         ]}>
-        {state.routes.map((route, index) => {
-          const isFocused = state.index === index;
-          const config = TAB_CONFIG[route.name] ?? { label: route.name, icon: 'circle' };
-          const { options } = descriptors[route.key];
+        <View
+          style={styles.track}
+          onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}>
+          {tabWidth > 0 ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.activePill,
+                {
+                  width: tabWidth,
+                  backgroundColor: colors.tabActiveBg,
+                },
+                indicatorStyle,
+              ]}
+            />
+          ) : null}
 
-          const onPress = () => {
-            const event = emitter?.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            }) as { defaultPrevented?: boolean } | undefined;
-            if (!isFocused && !event?.defaultPrevented) {
-              navigateToTab?.(route.key);
-            }
-          };
+          {state.routes.map((route, index) => {
+            const isFocused = state.index === index;
+            const config = TAB_CONFIG[route.name] ?? { label: route.name, icon: 'circle' };
+            const { options } = descriptors[route.key];
 
-          const onLongPress = () => {
-            emitter?.emit({
-              type: 'tabLongPress',
-              target: route.key,
-            });
-          };
+            const onPress = () => {
+              const event = emitter?.emit({
+                type: 'tabPress',
+                target: route.key,
+                canPreventDefault: true,
+              }) as { defaultPrevented?: boolean } | undefined;
+              if (!isFocused && !event?.defaultPrevented) {
+                navigateToTab?.(route.key);
+              }
+            };
 
-          return (
-            <Pressable
-              key={route.key}
-              accessibilityRole="button"
-              accessibilityState={isFocused ? { selected: true } : {}}
-              accessibilityLabel={options.tabBarAccessibilityLabel ?? config.label}
-              onPress={onPress}
-              onLongPress={onLongPress}
-              style={({ pressed }) => [
-                styles.tabItem,
-                isFocused && { backgroundColor: colors.tabActiveBg },
-                pressed && styles.pressed,
-              ]}>
-              <MaterialIcons
-                name={config.icon}
-                size={21}
-                color={isFocused ? colors.tabActiveText : colors.tabInactiveText}
-              />
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.label,
-                  {
-                    color: isFocused ? colors.tabActiveText : colors.tabInactiveText,
-                    fontFamily: isFocused ? FontFamilies.semibold : FontFamilies.medium,
-                  },
+            const onLongPress = () => {
+              emitter?.emit({
+                type: 'tabLongPress',
+                target: route.key,
+              });
+            };
+
+            return (
+              <Pressable
+                key={route.key}
+                accessibilityRole="button"
+                accessibilityState={isFocused ? { selected: true } : {}}
+                accessibilityLabel={options.tabBarAccessibilityLabel ?? config.label}
+                onPress={onPress}
+                onLongPress={onLongPress}
+                style={({ pressed }) => [
+                  styles.tabItem,
+                  pressed && styles.pressed,
                 ]}>
-                {config.label}
-              </Text>
-            </Pressable>
-          );
-        })}
+                <MaterialIcons
+                  name={config.icon}
+                  size={21}
+                  color={isFocused ? colors.tabActiveText : colors.tabInactiveText}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.label,
+                    {
+                      color: isFocused ? colors.tabActiveText : colors.tabInactiveText,
+                      fontFamily: isFocused ? FontFamilies.semibold : FontFamilies.medium,
+                    },
+                  ]}>
+                  {config.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     </View>
   );
@@ -123,34 +177,43 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    borderRadius: Radius.md,
+    borderRadius: 28,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 6,
-    paddingVertical: 8,
+    padding: 6,
     ...Platform.select({
       ios: {
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.12,
-        shadowRadius: 16,
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.14,
+        shadowRadius: 20,
       },
       android: {
-        elevation: 8,
+        elevation: 10,
       },
       default: {},
     }),
+  },
+  track: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    position: 'relative',
+  },
+  activePill: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 22,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 6,
+    paddingVertical: 7,
     paddingHorizontal: 6,
-    borderRadius: Radius.sm,
-    minHeight: 44,
+    borderRadius: 22,
+    minHeight: 46,
+    zIndex: 1,
   },
   label: {
     fontSize: 11,
