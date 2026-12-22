@@ -1,6 +1,13 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FontFamilies, Radius } from '@/constants/theme';
@@ -25,13 +32,44 @@ export function ReaderTopToolbar({
 }: ReaderTopToolbarProps) {
   const colors = useTheme();
   const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
+  const progress = useSharedValue(visible ? 1 : 0);
 
-  if (!visible) return null;
+  useEffect(() => {
+    progress.set(
+      reducedMotion
+        ? visible
+          ? 1
+          : 0
+        : withTiming(visible ? 1 : 0, {
+            duration: visible ? 220 : 180,
+            easing: Easing.out(Easing.cubic),
+          })
+    );
+  }, [progress, reducedMotion, visible]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    opacity: progress.get(),
+    transform: [{ translateY: (1 - progress.get()) * -18 }],
+  }));
+
+  const webGlassStyle: ViewStyle | undefined =
+    Platform.OS === 'web'
+      ? ({
+          backdropFilter: 'blur(18px) saturate(150%)',
+          WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+          boxShadow: '0 8px 28px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
+        } as unknown as ViewStyle)
+      : undefined;
 
   return (
-    <View
-      pointerEvents="box-none"
-      style={[styles.topWrapper, { paddingTop: Math.max(insets.top, 10) + 2 }]}>
+    <Animated.View
+      pointerEvents={visible ? 'box-none' : 'none'}
+      style={[
+        styles.topWrapper,
+        { paddingTop: Math.max(insets.top, 10) + 2 },
+        animStyle,
+      ]}>
       <View
         style={[
           styles.bar,
@@ -39,7 +77,9 @@ export function ReaderTopToolbar({
           {
             backgroundColor: colors.surfaceGlass,
             borderColor: colors.border,
+            borderRadius: Radius.lg,
           },
+          webGlassStyle,
         ]}>
         <Pressable
           accessibilityLabel="Back"
@@ -72,7 +112,7 @@ export function ReaderTopToolbar({
           </Pressable>
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -99,18 +139,49 @@ export function ReaderBottomToolbar({
 }: ReaderBottomToolbarProps) {
   const colors = useTheme();
   const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
   const [trackWidth, setTrackWidth] = useState(1);
+  const progress = useSharedValue(visible ? 1 : 0);
 
-  if (!visible) return null;
+  useEffect(() => {
+    progress.set(
+      reducedMotion
+        ? visible
+          ? 1
+          : 0
+        : withTiming(visible ? 1 : 0, {
+            duration: visible ? 220 : 180,
+            easing: Easing.out(Easing.cubic),
+          })
+    );
+  }, [progress, reducedMotion, visible]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    opacity: progress.get(),
+    transform: [{ translateY: (1 - progress.get()) * 18 }],
+  }));
 
   const safeTotal = Math.max(1, totalPages);
   const clampedPage = Math.max(1, Math.min(safeTotal, currentPage));
   const progressPct = safeTotal > 1 ? ((clampedPage - 1) / (safeTotal - 1)) * 100 : 100;
 
+  const webGlassStyle: ViewStyle | undefined =
+    Platform.OS === 'web'
+      ? ({
+          backdropFilter: 'blur(18px) saturate(150%)',
+          WebkitBackdropFilter: 'blur(18px) saturate(150%)',
+          boxShadow: '0 8px 28px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
+        } as unknown as ViewStyle)
+      : undefined;
+
   return (
-    <View
-      pointerEvents="box-none"
-      style={[styles.bottomWrapper, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+    <Animated.View
+      pointerEvents={visible ? 'box-none' : 'none'}
+      style={[
+        styles.bottomWrapper,
+        { paddingBottom: Math.max(insets.bottom, 12) },
+        animStyle,
+      ]}>
       <View
         style={[
           styles.bar,
@@ -118,7 +189,9 @@ export function ReaderBottomToolbar({
           {
             backgroundColor: colors.surfaceGlass,
             borderColor: colors.border,
+            borderRadius: Radius.lg,
           },
+          webGlassStyle,
         ]}>
         <Pressable
           accessibilityLabel="Previous Chapter"
@@ -164,7 +237,11 @@ export function ReaderBottomToolbar({
             />
           </Pressable>
 
-          <Text style={[styles.counter, { color: colors.primary }]}>
+          <Text
+            style={[
+              styles.counter,
+              { color: colors.primary, fontVariant: ['tabular-nums'] },
+            ]}>
             {clampedPage} / {safeTotal}
           </Text>
         </View>
@@ -181,7 +258,7 @@ export function ReaderBottomToolbar({
           <MaterialIcons name="chevron-right" size={24} color={colors.text} />
         </Pressable>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

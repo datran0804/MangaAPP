@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { FontFamilies, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -17,11 +17,29 @@ export function RecentlyUpdatedCard({ item, onPress }: RecentlyUpdatedCardProps)
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        { backgroundColor: colors.card, borderColor: colors.border },
-        pressed && styles.pressed,
-      ]}>
+      style={(state) => {
+        const hovered = Platform.OS === 'web' && Boolean((state as { hovered?: boolean }).hovered);
+        const webCardStyle: ViewStyle | undefined =
+          Platform.OS === 'web'
+            ? ({
+                transition:
+                  'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease',
+                boxShadow: hovered
+                  ? '0 12px 26px rgba(0, 0, 0, 0.14)'
+                  : '0 2px 10px rgba(0, 0, 0, 0.05)',
+                transform: hovered ? 'translateY(-4px)' : undefined,
+              } as unknown as ViewStyle)
+            : undefined;
+        return [
+          styles.card,
+          {
+            backgroundColor: colors.card,
+            borderColor: hovered ? colors.primary : colors.border,
+          },
+          webCardStyle,
+          state.pressed && styles.pressed,
+        ];
+      }}>
       <View style={[styles.coverWrap, { backgroundColor: colors.surfaceContainer }]}>
         <Image
           source={{ uri: item.thumbUrl || item.coverUrl }}

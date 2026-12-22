@@ -1,6 +1,6 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { FontFamilies, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -27,11 +27,36 @@ export function ExploreComicCard({
       : manga.status.charAt(0).toUpperCase() + manga.status.slice(1);
   const isTopRank = typeof rank === 'number' && rank <= 3;
 
+  const webBadgeGlass: ViewStyle | undefined =
+    Platform.OS === 'web'
+      ? ({
+          backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
+        } as unknown as ViewStyle)
+      : undefined;
+
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-      <View style={[styles.coverWrap, { backgroundColor: colors.surfaceContainer }]}>
+      style={(state) => {
+        const hovered = Platform.OS === 'web' && Boolean((state as { hovered?: boolean }).hovered);
+        const webTransition: ViewStyle | undefined =
+          Platform.OS === 'web'
+            ? ({
+                transition: 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease',
+                transform: hovered ? 'translateY(-4px)' : undefined,
+              } as unknown as ViewStyle)
+            : undefined;
+        return [styles.card, webTransition, state.pressed && styles.pressed];
+      }}>
+      <View
+        style={[
+          styles.coverWrap,
+          { backgroundColor: colors.surfaceContainer },
+          Platform.OS === 'web'
+            ? ({ boxShadow: '0 4px 14px rgba(0, 0, 0, 0.08)' } as unknown as ViewStyle)
+            : undefined,
+        ]}>
         <Image
           source={{ uri: manga.thumbUrl || manga.coverUrl }}
           style={styles.cover}
@@ -42,6 +67,7 @@ export function ExploreComicCard({
           style={[
             styles.badge,
             isTopRank && { backgroundColor: colors.primaryContainer },
+            webBadgeGlass,
           ]}>
           <Text
             numberOfLines={1}
