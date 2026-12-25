@@ -1,36 +1,36 @@
 import { StyleSheet, View } from 'react-native';
 
+import { ShimmerBox } from '@/components/ui/shimmer-box';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export function DetailSkeleton() {
   const colors = useTheme();
-  const blockBg = colors.surfaceContainer;
 
   return (
     <View style={styles.container}>
       <View style={styles.heroRow}>
-        <View style={[styles.cover, { backgroundColor: blockBg }]} />
+        <ShimmerBox style={styles.cover} />
         <View style={styles.heroMeta}>
-          <View style={[styles.pill, { backgroundColor: blockBg }]} />
-          <View style={[styles.titleLine, { backgroundColor: blockBg }]} />
-          <View style={[styles.subLine, { backgroundColor: blockBg }]} />
-          <View style={[styles.subLineSm, { backgroundColor: blockBg }]} />
+          <ShimmerBox style={styles.pill} />
+          <ShimmerBox style={styles.titleLine} />
+          <ShimmerBox style={styles.subLine} />
+          <ShimmerBox style={styles.subLineSm} />
         </View>
       </View>
 
       <View style={[styles.synopsis, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <View style={[styles.lineFull, { backgroundColor: blockBg }]} />
-        <View style={[styles.lineFull, { backgroundColor: blockBg }]} />
-        <View style={[styles.subLine, { backgroundColor: blockBg }]} />
+        <ShimmerBox style={styles.lineFull} />
+        <ShimmerBox style={styles.lineFull} />
+        <ShimmerBox style={styles.subLine} />
       </View>
 
-      <View style={[styles.button, { backgroundColor: blockBg }]} />
-      <View style={[styles.buttonSm, { backgroundColor: blockBg }]} />
+      <ShimmerBox style={styles.button} />
+      <ShimmerBox style={styles.buttonSm} />
 
       <View style={styles.chapters}>
         {[0, 1, 2, 3].map((idx) => (
-          <View key={idx} style={[styles.chapterRow, { backgroundColor: colors.card }]} />
+          <ShimmerBox key={idx} style={styles.chapterRow} />
         ))}
       </View>
     </View>

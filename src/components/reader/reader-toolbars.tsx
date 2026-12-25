@@ -164,6 +164,24 @@ export function ReaderBottomToolbar({
   const safeTotal = Math.max(1, totalPages);
   const clampedPage = Math.max(1, Math.min(safeTotal, currentPage));
   const progressPct = safeTotal > 1 ? ((clampedPage - 1) / (safeTotal - 1)) * 100 : 100;
+  const scrubRatio = useSharedValue(progressPct / 100);
+
+  useEffect(() => {
+    const target = progressPct / 100;
+    scrubRatio.set(
+      reducedMotion
+        ? target
+        : withTiming(target, { duration: 140, easing: Easing.out(Easing.cubic) })
+    );
+  }, [progressPct, reducedMotion, scrubRatio]);
+
+  const fillStyle = useAnimatedStyle(() => ({
+    width: `${scrubRatio.get() * 100}%`,
+  }));
+
+  const thumbStyle = useAnimatedStyle(() => ({
+    left: `${scrubRatio.get() * 100}%`,
+  }));
 
   const webGlassStyle: ViewStyle | undefined =
     Platform.OS === 'web'
@@ -216,23 +234,39 @@ export function ReaderBottomToolbar({
             }}
             style={styles.trackHitArea}>
             <View style={[styles.track, { backgroundColor: colors.surfaceContainer }]}>
-              <View
+              <Animated.View
                 style={[
                   styles.fill,
                   {
                     backgroundColor: colors.primaryContainer,
-                    width: `${progressPct}%`,
                   },
+                  fillStyle,
                 ]}
               />
             </View>
-            <View
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                {
+                  position: 'absolute',
+                  width: 24,
+                  height: 24,
+                  borderRadius: 12,
+                  marginLeft: -12,
+                  top: 6,
+                  backgroundColor: colors.primaryFixed,
+                  opacity: 0.55,
+                },
+                thumbStyle,
+              ]}
+            />
+            <Animated.View
               style={[
                 styles.thumb,
                 {
                   backgroundColor: colors.primaryContainer,
-                  left: `${progressPct}%`,
                 },
+                thumbStyle,
               ]}
             />
           </Pressable>

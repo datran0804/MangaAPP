@@ -5,7 +5,9 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withSequence,
   withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -34,6 +36,51 @@ const TAB_CONFIG: Record<string, { label: string; icon: keyof typeof MaterialIco
   history: { label: 'History', icon: 'history' },
   profile: { label: 'Profile', icon: 'person' },
 };
+
+function AnimatedTabIcon({
+  name,
+  color,
+  focused,
+  reducedMotion,
+}: {
+  name: keyof typeof MaterialIcons.glyphMap;
+  color: string;
+  focused: boolean;
+  reducedMotion: boolean;
+}) {
+  const scale = useSharedValue(focused ? 1.06 : 1);
+  const translateY = useSharedValue(focused ? -2 : 0);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      scale.set(focused ? 1.06 : 1);
+      translateY.set(focused ? -2 : 0);
+      return;
+    }
+    if (focused) {
+      scale.set(
+        withSequence(
+          withTiming(1.16, { duration: 110 }),
+          withSpring(1.06, { damping: 12, stiffness: 260 })
+        )
+      );
+      translateY.set(withSpring(-2, { damping: 14, stiffness: 260 }));
+    } else {
+      scale.set(withSpring(1, { damping: 16, stiffness: 240 }));
+      translateY.set(withSpring(0, { damping: 16, stiffness: 240 }));
+    }
+  }, [focused, reducedMotion, scale, translateY]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.get() }, { scale: scale.get() }],
+  }));
+
+  return (
+    <Animated.View style={animStyle}>
+      <MaterialIcons name={name} size={21} color={color} />
+    </Animated.View>
+  );
+}
 
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const colors = useTheme();
@@ -143,10 +190,11 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: T
                   styles.tabItem,
                   pressed && styles.pressed,
                 ]}>
-                <MaterialIcons
+                <AnimatedTabIcon
                   name={config.icon}
-                  size={21}
                   color={isFocused ? colors.tabActiveText : colors.tabInactiveText}
+                  focused={isFocused}
+                  reducedMotion={reducedMotion}
                 />
                 <Text
                   numberOfLines={1}
