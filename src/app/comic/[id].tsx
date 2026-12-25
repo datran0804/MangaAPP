@@ -19,6 +19,7 @@ import { ChapterRow } from '@/components/comic/chapter-row';
 import { DetailHeader } from '@/components/comic/detail-header';
 import { DetailSkeleton } from '@/components/comic/detail-skeleton';
 import { WebTopNav } from '@/components/navigation/web-top-nav';
+import { AnimatedBookmarkButton } from '@/components/ui/animated-bookmark-button';
 import { FontFamilies, Radius } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 import { useLibrary } from '@/context/library-context';
@@ -345,29 +346,25 @@ export default function ComicDetailScreen() {
                     <Text style={[styles.webActionText, { color: colors.text }]}>Share</Text>
                   </Pressable>
 
-                  <Pressable
+                  <AnimatedBookmarkButton
+                    bookmarked={bookmarked}
                     onPress={handleToggleBookmark}
-                    style={({ pressed }) => [
+                    size={18}
+                    activeColor={colors.onPrimaryFixed}
+                    inactiveColor={colors.textSecondary}
+                    label={bookmarked ? 'Bookmarked' : 'Bookmark'}
+                    labelStyle={[
+                      styles.webActionText,
+                      { color: bookmarked ? colors.onPrimaryFixed : colors.text },
+                    ]}
+                    containerStyle={[
                       styles.webActionBtn,
                       {
                         backgroundColor: bookmarked ? colors.primaryFixed : colors.card,
                         borderColor: bookmarked ? colors.primaryContainer : colors.border,
                       },
-                      pressed && styles.pressed,
-                    ]}>
-                    <MaterialIcons
-                      name={bookmarked ? 'bookmark' : 'bookmark-border'}
-                      size={18}
-                      color={bookmarked ? colors.onPrimaryFixed : colors.textSecondary}
-                    />
-                    <Text
-                      style={[
-                        styles.webActionText,
-                        { color: bookmarked ? colors.onPrimaryFixed : colors.text },
-                      ]}>
-                      {bookmarked ? 'Bookmarked' : 'Bookmark'}
-                    </Text>
-                  </Pressable>
+                    ]}
+                  />
                 </View>
               </View>
             ) : null}

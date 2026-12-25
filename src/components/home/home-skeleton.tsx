@@ -1,40 +1,40 @@
 import { StyleSheet, View } from 'react-native';
 
+import { ShimmerBox } from '@/components/ui/shimmer-box';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export function HomeSkeleton() {
   const colors = useTheme();
-  const blockBg = colors.surfaceContainer;
 
   return (
     <View style={styles.container}>
       <View style={[styles.spotlight, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <View style={[styles.spotlightCover, { backgroundColor: blockBg }]} />
+        <ShimmerBox style={styles.spotlightCover} />
         <View style={styles.spotlightRight}>
-          <View style={[styles.pill, { backgroundColor: blockBg }]} />
-          <View style={[styles.lineLg, { backgroundColor: blockBg }]} />
-          <View style={[styles.lineSm, { backgroundColor: blockBg }]} />
-          <View style={[styles.button, { backgroundColor: blockBg }]} />
+          <ShimmerBox style={styles.pill} />
+          <ShimmerBox style={styles.lineLg} />
+          <ShimmerBox style={styles.lineSm} />
+          <ShimmerBox style={styles.button} />
         </View>
       </View>
 
-      <View style={[styles.sectionTitle, { backgroundColor: blockBg }]} />
+      <ShimmerBox style={styles.sectionTitle} />
       <View style={styles.row}>
         {[0, 1, 2].map((i) => (
           <View key={i} style={styles.continueItem}>
-            <View style={[styles.continueCover, { backgroundColor: blockBg }]} />
-            <View style={[styles.lineSm, { backgroundColor: blockBg }]} />
+            <ShimmerBox style={styles.continueCover} />
+            <ShimmerBox style={styles.lineSm} />
           </View>
         ))}
       </View>
 
-      <View style={[styles.sectionTitle, { backgroundColor: blockBg }]} />
+      <ShimmerBox style={styles.sectionTitle} />
       <View style={styles.row}>
         {[0, 1].map((i) => (
           <View key={i} style={[styles.gridCard, { backgroundColor: colors.card }]}>
-            <View style={[styles.gridCover, { backgroundColor: blockBg }]} />
-            <View style={[styles.lineSm, { backgroundColor: blockBg }]} />
+            <ShimmerBox style={styles.gridCover} />
+            <ShimmerBox style={styles.lineSm} />
           </View>
         ))}
       </View>

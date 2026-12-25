@@ -2,6 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AnimatedBookmarkButton } from '@/components/ui/animated-bookmark-button';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -53,16 +54,15 @@ export function DetailHeader({
             <MaterialIcons name="ios-share" size={20} color={colors.textSecondary} />
           </Pressable>
 
-          <Pressable
-            accessibilityLabel={isBookmarked ? 'Remove bookmark' : 'Bookmark comic'}
+          <AnimatedBookmarkButton
+            bookmarked={isBookmarked}
             onPress={onPressBookmark}
-            style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
-            <MaterialIcons
-              name={isBookmarked ? 'bookmark' : 'bookmark-border'}
-              size={22}
-              color={isBookmarked ? colors.primaryContainer : colors.textSecondary}
-            />
-          </Pressable>
+            size={22}
+            activeColor={colors.primaryContainer}
+            inactiveColor={colors.textSecondary}
+            containerStyle={styles.iconBtn}
+            accessibilityLabel={isBookmarked ? 'Remove bookmark' : 'Bookmark comic'}
+          />
         </View>
       </View>
     </View>

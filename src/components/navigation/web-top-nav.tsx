@@ -10,6 +10,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
+import { CelestialThemeToggle } from '@/components/ui/celestial-theme-toggle';
 import { FontFamilies, Radius } from '@/constants/theme';
 import { getAvatarSource, useAuth } from '@/context/auth-context';
 import { useResolvedColorScheme, useTheme } from '@/hooks/use-theme';
@@ -154,23 +155,14 @@ export function WebTopNav() {
 
         {/* Right Actions */}
         <View style={styles.rightRow}>
-          <Pressable
+          <CelestialThemeToggle
+            isDark={resolvedScheme === 'dark'}
             accessibilityLabel="Toggle theme"
-            onPress={() => {
+            onToggle={() => {
               const next = resolvedScheme === 'dark' ? 'light' : 'dark';
               void updateProfile({ appTheme: next });
             }}
-            style={({ pressed }) => [
-              styles.themeBtn,
-              { backgroundColor: colors.surfaceLow, borderColor: colors.border },
-              pressed && styles.pressed,
-            ]}>
-            <MaterialIcons
-              name={resolvedScheme === 'dark' ? 'light-mode' : 'dark-mode'}
-              size={18}
-              color={colors.textSecondary}
-            />
-          </Pressable>
+          />
 
           {!user ? (
             <Pressable

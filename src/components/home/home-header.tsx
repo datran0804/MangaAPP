@@ -2,9 +2,10 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { CelestialThemeToggle } from '@/components/ui/celestial-theme-toggle';
 import { FontFamilies, Radius } from '@/constants/theme';
 import { getAvatarSource, useAuth } from '@/context/auth-context';
-import { useTheme } from '@/hooks/use-theme';
+import { useResolvedColorScheme, useTheme } from '@/hooks/use-theme';
 
 interface HomeHeaderProps {
   onPressProfile: () => void;
@@ -12,7 +13,8 @@ interface HomeHeaderProps {
 
 export function HomeHeader({ onPressProfile }: HomeHeaderProps) {
   const colors = useTheme();
-  const { profile } = useAuth();
+  const resolvedScheme = useResolvedColorScheme();
+  const { profile, updateProfile } = useAuth();
 
   return (
     <View
@@ -30,21 +32,31 @@ export function HomeHeader({ onPressProfile }: HomeHeaderProps) {
         <Text style={[styles.brandTitle, { color: colors.text }]}>MangaApp</Text>
       </View>
 
-      <Pressable
-        accessibilityLabel="User profile"
-        onPress={onPressProfile}
-        style={({ pressed }) => [
-          styles.avatarButton,
-          { borderColor: colors.primaryContainer, backgroundColor: colors.surfaceContainer },
-          pressed && styles.pressed,
-        ]}>
-        <Image
-          source={getAvatarSource(profile.avatarUrl)}
-          style={styles.avatarImage}
-          contentFit="cover"
-          transition={200}
+      <View style={styles.rightRow}>
+        <CelestialThemeToggle
+          isDark={resolvedScheme === 'dark'}
+          accessibilityLabel="Toggle theme"
+          onToggle={() => {
+            const next = resolvedScheme === 'dark' ? 'light' : 'dark';
+            void updateProfile({ appTheme: next });
+          }}
         />
-      </Pressable>
+        <Pressable
+          accessibilityLabel="User profile"
+          onPress={onPressProfile}
+          style={({ pressed }) => [
+            styles.avatarButton,
+            { borderColor: colors.primaryContainer, backgroundColor: colors.surfaceContainer },
+            pressed && styles.pressed,
+          ]}>
+          <Image
+            source={getAvatarSource(profile.avatarUrl)}
+            style={styles.avatarImage}
+            contentFit="cover"
+            transition={200}
+          />
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -87,6 +99,11 @@ const styles = StyleSheet.create({
     fontFamily: FontFamilies.extrabold,
     fontSize: 18,
     letterSpacing: -0.3,
+  },
+  rightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   avatarButton: {
     width: 38,
